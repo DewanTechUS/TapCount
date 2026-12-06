@@ -4,6 +4,7 @@
  * Usage:
  *   npm test                          run all checks
  *   npm test -- --screenshots out/    also save screenshots into out/
+ *   APP_URL=https://dewantechus.github.io/TapCount/ npm test   test the live site
  *
  * How it works (no test libraries needed):
  *   1. Starts the local web server (scripts/serve.mjs) on port 8090.
@@ -22,7 +23,7 @@ import { join } from 'node:path';
 
 const SERVER_PORT = 8090;
 const DEBUG_PORT = 9333;
-const APP_URL = `http://localhost:${SERVER_PORT}/`;
+const APP_URL = process.env.APP_URL || `http://localhost:${SERVER_PORT}/`;
 const screenshotDir = readScreenshotArg();
 
 /* ------------------------------------------------------------------ */

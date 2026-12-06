@@ -34,11 +34,12 @@ _Last updated: December 6, 2026 · Current version: **1.0.0**_
 - [x] Automatic tests (`npm test`, 23 checks), also run on GitHub for every push
 - [x] GitHub Actions: auto-deploy website; build desktop installers on version tags
 - [x] Code pushed to GitHub (first push: Dec 6, 2026)
+- [x] Website live on GitHub Pages: https://dewantechus.github.io/TapCount/
 - [x] Full documentation in `docs/`
 
 ## ⏳ To do: in this order
 
-1. **Turn on the live website** (one-time):
+1. ~~**Turn on the live website**~~ ✅ Done Dec 6, 2026. Live and passing all tests.
    GitHub repo → **Settings → Pages → Source: GitHub Actions**, then
    **Actions → Deploy website → Re-run**. Check https://dewantechus.github.io/TapCount/ works.
 2. **Choose the final app ID** (cannot change after the first store upload).
