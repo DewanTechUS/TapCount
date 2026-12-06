@@ -1,6 +1,10 @@
 # TapCount
 
-**▶ Live app: https://dewantechus.github.io/TapCount/**
+[![Open TapCount](https://img.shields.io/badge/▶_Open_TapCount-Live_App-5b6cff?style=for-the-badge)](https://dewantechus.github.io/TapCount/)
+
+**Live app: [https://dewantechus.github.io/TapCount/](https://dewantechus.github.io/TapCount/)**
+Works in any browser. To install it like an app: on iPhone, tap **Share → Add to Home Screen**;
+on Android or desktop Chrome/Edge, tap **Install app**.
 
 > **New computer? Start with [docs/GETTING-STARTED.md](docs/GETTING-STARTED.md).**
 > Then see [docs/PROJECT-STATUS.md](docs/PROJECT-STATUS.md) for what's done and what's next.
