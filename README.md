@@ -1,158 +1,109 @@
+<div align="center">
+
+<img src="www/icons/icon-192.png" width="96" height="96" alt="TapCount icon">
+
 # TapCount
 
-[![Open TapCount](https://img.shields.io/badge/▶_Open_TapCount-Live_App-5b6cff?style=for-the-badge)](https://dewantechus.github.io/TapCount/)
+**A simple, fast tap counter for every device.**
+Tap anywhere (or press a key) to count. Save your counts, back them up to your own cloud, and make it yours with 50 sounds and 10 themes.
 
-**Live app: [https://dewantechus.github.io/TapCount/](https://dewantechus.github.io/TapCount/)**
-Works in any browser. To install it like an app: on iPhone, tap **Share → Add to Home Screen**;
-on Android or desktop Chrome/Edge, tap **Install app**.
+[![Open TapCount](https://img.shields.io/badge/▶_Open_TapCount-Live_App-2fae66?style=for-the-badge)](https://dewantechus.github.io/TapCount/)
+[![Download](https://img.shields.io/badge/Download-Windows_·_Mac_·_Linux-ffc83d?style=for-the-badge)](https://github.com/DewanTechUS/TapCount/releases/latest)
 
-> **New computer? Start with [docs/GETTING-STARTED.md](docs/GETTING-STARTED.md).**
-> Then see [docs/PROJECT-STATUS.md](docs/PROJECT-STATUS.md) for what's done and what's next.
+[![Test](https://github.com/DewanTechUS/TapCount/actions/workflows/test.yml/badge.svg)](https://github.com/DewanTechUS/TapCount/actions/workflows/test.yml)
+[![Deploy website](https://github.com/DewanTechUS/TapCount/actions/workflows/deploy-website.yml/badge.svg)](https://github.com/DewanTechUS/TapCount/actions/workflows/deploy-website.yml)
+[![License: MIT](https://img.shields.io/badge/License-MIT-5fd38d.svg)](LICENSE)
 
-## Documentation
+<img src="docs/images/1-counter.png" width="210" alt="TapCount counter screen">
+<img src="docs/images/2-history.png" width="210" alt="Counting history with cloud backup">
+<img src="docs/images/3-themes.png" width="210" alt="Ten color themes">
+<img src="docs/images/4-light-theme.png" width="210" alt="Light theme with a large count">
 
-| Guide | What's in it |
-|-------|--------------|
-| [Getting started](docs/GETTING-STARTED.md) | Set up a new computer from zero, run, change, publish |
-| [Project status](docs/PROJECT-STATUS.md) | Links, what's done, to-do list, decisions made |
-| [Architecture](docs/ARCHITECTURE.md) | How the code works: files, state, taps, sounds, themes |
-| [Customizing](docs/CUSTOMIZING.md) | Add themes and sounds, change icon, name, defaults |
-| [Releasing](docs/RELEASING.md) | Versioning, website, desktop, Google Play, App Store |
-| [Troubleshooting](docs/TROUBLESHOOTING.md) | Fixes for known problems |
-| [Changelog](CHANGELOG.md) | What changed in each version |
+</div>
 
 ---
 
-A simple, fast tap counter. Tap anywhere (or press a key) and it counts: 1 tap, 2 taps, 3 taps…
+## Features
 
-- **50 tap sounds** in 10 groups (Ticks, Taps, Clicks, Pops, Beeps, Wood, Bells, Drums, Digital, Musical)
-- **10 themes**: Midnight, Daylight, Ocean, Forest, Sunset, Lavender, Rose, Mono, Neon, Coffee
-- **Vibration** on/off (real haptics on iPhone and Android)
-- **Sound** on/off and volume
-- **Custom tap key** on desktop (default: **Space**). Works with keyboards, foot pedals, presenter clickers and other input devices that send key presses
-- **Undo** (button or Backspace) and **Reset** (with confirmation)
-- Remembers your count and settings, works **offline**, no ads, no tracking
-- Tiny: the whole app is about 230 KB, with no frameworks and no audio files (sounds are synthesized)
+- **Tap anywhere to count.** Instant response: a big 3D button visibly presses down on every tap, with a pulse and a "+1".
+- **Counting history.** Save any count with an optional name (for example "Push-ups"), or choose **Save & reset**.
+- **Back up to your own cloud.** Send your history to Google Drive, iCloud Drive, OneDrive, Dropbox or email, restore it on any device, or export a CSV for spreadsheets.
+- **50 tap sounds** in 10 groups (ticks, taps, clicks, pops, beeps, wood, bells, drums, digital, musical), with volume control.
+- **Vibration** on or off, with native haptics on iPhone and Android.
+- **10 themes** in warm color mixes: Orchard, Sunrise, Mango, Watermelon, Lime, Ember, Meadow, Honey, Charcoal and Lagoon.
+- **Keyboard and input devices.** Choose any key to count (Space by default). Works with foot pedals, presenter clickers and macro pads.
+- **Undo** (button or Backspace) and **Reset** with confirmation.
+- **Private by design.** No account, no ads, no tracking. Everything stays on your device unless you choose to back it up.
+- **Works offline** and installs like an app.
 
-Runs on: **Web (installable PWA) · Android · iPhone/iPad · Windows · macOS · Linux**, all from one codebase.
+## Get TapCount
 
----
+| Platform | How |
+|---|---|
+| **Any browser** | Open **[dewantechus.github.io/TapCount](https://dewantechus.github.io/TapCount/)** |
+| **iPhone / iPad** | Open the link in Safari → **Share → Add to Home Screen** (App Store version coming soon) |
+| **Android** | Open the link in Chrome → **Install app** (Google Play version coming soon) |
+| **Windows** | [Download](https://github.com/DewanTechUS/TapCount/releases/latest) `TapCount-Setup-<version>.exe` (or the portable `.exe`) |
+| **macOS** | [Download](https://github.com/DewanTechUS/TapCount/releases/latest) `TapCount-<version>-mac.dmg` (Apple silicon and Intel) |
+| **Linux** | [Download](https://github.com/DewanTechUS/TapCount/releases/latest) the `.AppImage` or `.deb` |
 
-## Project structure: what each file does
+## Keyboard shortcuts
 
-```
-www/                     ← THE APP (shared by every platform)
-  index.html             Page layout: main screen, settings panel, reset dialog
-  css/styles.css         All styling. Colors come from theme variables
-  js/storage.js          Saves/loads count + settings on the device
-  js/themes.js           The 10 themes and the code that applies them
-  js/sounds.js           The 50 sounds (as small recipes) + the audio engine
-  js/haptics.js          Vibration (native on phones, silent elsewhere)
-  js/keybinding.js       Which key counts a tap, and its display name
-  js/app.js              Main controller: counting, drawing, settings, input
-  sw.js                  Offline support for the website version
-  manifest.webmanifest   Makes the website installable as an app
-
-electron/main.js         Desktop wrapper (Windows / macOS / Linux)
-android/  ios/           Native phone projects (generated by Capacitor)
-capacitor.config.json    Phone app settings (app id, name, colors)
-scripts/generate-icons.mjs  Builds every icon + splash from one design
-scripts/serve.mjs        Tiny local web server for testing
-tests/e2e.mjs            Automatic browser tests (npm test)
-docs/                    All documentation
-.github/workflows/       Tests, auto-deploy website, auto-build desktop installers
-PRIVACY.md               Privacy policy (required by app stores)
-```
-
-**Want to change something?**
-
-| To change…            | Edit                                  |
-|-----------------------|---------------------------------------|
-| Add/modify a theme    | `THEMES` list in `www/js/themes.js`    |
-| Add/modify a sound    | `SOUND_GROUPS` in `www/js/sounds.js`   |
-| Default settings      | `DEFAULTS` in `www/js/storage.js`      |
-| Look & spacing        | `www/css/styles.css`                   |
-| App icon              | `scripts/generate-icons.mjs` → `npm run icons` |
-
----
-
-## Run it
-
-```bash
-npm install
-npm start            # website at http://localhost:8080
-npm run desktop      # desktop app window
-npm test             # 24 automatic browser checks
-```
-
-## Build it
-
-### Desktop (Windows / macOS / Linux)
-```bash
-npm run build:win     # → dist/TapCount-Setup-1.0.0.exe + TapCount-Portable-1.0.0.exe
-npm run build:mac     # → dist/TapCount-1.0.0-mac.dmg   (must run on a Mac)
-npm run build:linux   # → dist/TapCount-1.0.0-linux-*.AppImage + .deb
-```
-Or let GitHub build all three: push a tag `git tag v1.0.0 && git push origin v1.0.0`.
-The installers appear under **Releases** on your GitHub page.
-
-### Android (Google Play)
-Requires [Android Studio](https://developer.android.com/studio).
-```bash
-npm run android      # copies the app in and opens Android Studio
-```
-In Android Studio: **Build → Generate Signed App Bundle → Android App Bundle (.aab)**,
-create a keystore (**back it up — you can never update the app without it**), then upload
-the `.aab` in the [Google Play Console](https://play.google.com/console).
-
-### iPhone / iPad (App Store)
-Requires a **Mac** with Xcode and an [Apple Developer account](https://developer.apple.com/programs/) ($99/year).
-```bash
-npm run ios          # copies the app in and opens Xcode
-```
-In Xcode: select your Team under **Signing & Capabilities**, then **Product → Archive →
-Distribute App → App Store Connect**. Finish the listing in [App Store Connect](https://appstoreconnect.apple.com).
-
-### After changing the web code
-```bash
-npx cap sync         # copies www/ into the Android and iOS projects
-```
-
-### After changing the icon
-```bash
-npm run icons && npm run mobile:icons
-```
-
----
-
-## Store checklist
-
-| Item | Status |
-|------|--------|
-| App icons (all sizes) + splash screens | ✅ generated |
-| Privacy policy | ✅ `PRIVACY.md` (link to it from the store listing) |
-| Data-safety / privacy labels | Answer **"No data collected"** |
-| Offline / no login required | ✅ |
-| App ID: `com.dewantech.tapcount` | ✅ set for Android, iOS and desktop (permanent after the first store upload) |
-| Screenshots (phone + tablet) | ⚠️ take them from the running app |
-| Signing: Android keystore, Apple certificate, Windows/macOS code signing | ⚠️ needs your accounts |
-
-## Keyboard shortcuts (desktop)
 | Key | Action |
-|-----|--------|
-| Space (changeable in Settings) | Count a tap |
-| Backspace | Undo last tap |
-| Esc | Close panel / cancel key change |
+|---|---|
+| **Space** (changeable in Settings) | Count a tap |
+| **Backspace** | Undo the last tap |
+| **Esc** | Close a panel or dialog |
 
-## License
-MIT. See [LICENSE](LICENSE).
+## Privacy
+
+TapCount collects no data. Your count, settings and history are stored only on your device.
+Backups are files that **you** choose where to save. TapCount never uploads anything.
+Read the full [privacy policy](PRIVACY.md).
+
+---
+
+## For developers
+
+TapCount is written in plain HTML, CSS and JavaScript, with no framework and no build step.
+The same `www/` folder runs on every platform:
+
+| Platform | Technology |
+|---|---|
+| Website / PWA | GitHub Pages + service worker |
+| Android and iOS | [Capacitor](https://capacitorjs.com) |
+| Windows, macOS, Linux | [Electron](https://www.electronjs.org) |
+
+```bash
+git clone https://github.com/DewanTechUS/TapCount.git
+cd TapCount
+npm install
+npm start        # http://localhost:8080
+npm test         # end-to-end tests in a headless browser
+```
+
+Requires **Node.js 24 or newer**.
+
+### Documentation
+
+| Guide | Contents |
+|---|---|
+| [Getting started](docs/GETTING-STARTED.md) | Set up a computer from scratch, run, change and publish |
+| [Architecture](docs/ARCHITECTURE.md) | How the code works: files, state, taps, sounds, themes, history |
+| [Customizing](docs/CUSTOMIZING.md) | Add themes and sounds, change the icon, name and defaults |
+| [Releasing](docs/RELEASING.md) | Versioning, website, desktop, Google Play and App Store |
+| [Troubleshooting](docs/TROUBLESHOOTING.md) | Known problems and fixes |
+| [Project status](docs/PROJECT-STATUS.md) | What's done and what's next |
+| [Changelog](CHANGELOG.md) | Changes in each version |
 
 ## Developer
 
 **Dewan Mahmud**, Full-Stack Software Engineer
 
-- Website: [dewanmahmud.com](https://dewanmahmud.com)
-- GitHub: [@DewanTechUS](https://github.com/DewanTechUS)
-- LinkedIn: [Dewan Mahmud](https://www.linkedin.com/in/dewan-mahmud-a579a0265/)
+[Website](https://dewanmahmud.com) · [GitHub](https://github.com/DewanTechUS) · [LinkedIn](https://www.linkedin.com/in/dewan-mahmud-a579a0265/)
 
-Questions or bug reports: [open an issue](https://github.com/DewanTechUS/TapCount/issues).
+Found a bug or have an idea? [Open an issue](https://github.com/DewanTechUS/TapCount/issues).
+
+## License
+
+[MIT](LICENSE) © 2026 Dewan Mahmud. The bundled Nunito font is licensed under the [SIL Open Font License](www/fonts/OFL.txt).

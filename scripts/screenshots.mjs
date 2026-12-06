@@ -12,6 +12,8 @@
  *   android-tab   1600 × 2560   Google Play, 10-inch tablet
  *   desktop       2560 × 1600   README / website
  *
+ * It also refreshes the small README images in docs/images/.
+ *
  * Set CHROME_PATH if your browser is in an unusual place.
  */
 import { spawn } from 'node:child_process';
@@ -19,6 +21,7 @@ import { existsSync } from 'node:fs';
 import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import sharp from 'sharp';
 
 const SERVER_PORT = 8091;
 const DEBUG_PORT = 9334;
@@ -126,6 +129,16 @@ async function captureScene(page, device, scene) {
   console.log(`  ✓ ${device.name}/${scene.file}  (${device.width * device.scale}×${device.height * device.scale})`);
 }
 
+/** Small copies of a few screenshots for the README (docs/images/). */
+async function refreshReadmeImages() {
+  await mkdir('docs/images', { recursive: true });
+  for (const name of ['1-counter', '2-history', '3-themes', '4-light-theme']) {
+    await sharp(join(OUTPUT_DIR, 'android-phone', `${name}.png`)).resize(360).png({ compressionLevel: 9, palette: true }).toFile(`docs/images/${name}.png`);
+  }
+  await sharp(join(OUTPUT_DIR, 'desktop', '1-counter.png')).resize(1200).png({ compressionLevel: 9, palette: true }).toFile('docs/images/desktop.png');
+  console.log('  ✓ README images in docs/images/');
+}
+
 async function main() {
   const server = spawn(process.execPath, ['scripts/serve.mjs'], { env: { ...process.env, PORT: String(SERVER_PORT) } });
   const profileDir = await mkdtemp(join(tmpdir(), 'tapcount-shots-'));
@@ -150,6 +163,7 @@ async function main() {
       for (const scene of SCENES) await captureScene(page, device, scene);
     }
     page.close();
+    await refreshReadmeImages();
     console.log(`\nDone. Screenshots are in ${OUTPUT_DIR}/`);
   } finally {
     browser.kill();

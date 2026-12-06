@@ -15,8 +15,8 @@ const ThemeManager = (() => {
    * sheet       : background of the settings / history panels and dialogs
    * text/muted  : main and secondary text
    * accent      : main highlight (the big tap button, selected items, switches)
-   * accent2     : second highlight (reset/danger, ripples, decorations)
-   * accent3     : third highlight (save/success, ripples, decorations)
+   * accent2     : second highlight (reset/danger, decorations)
+   * accent3     : third highlight (save/success, decorations)
    * accentText  : text drawn on top of the main accent color
    * dark        : true for dark themes (controls status bar icon color)
    */

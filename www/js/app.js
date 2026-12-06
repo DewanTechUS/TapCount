@@ -84,8 +84,15 @@
   /** Resolves the open dialog's promise (see showDialog). */
   let resolveDialog = null;
 
-  /** Which accent color the next ripple uses (cycles 1 → 2 → 3). */
-  let rippleColorIndex = 0;
+  /** Fingers / keys currently holding the big button down (pointer ids, or 'key'). */
+  const activePresses = new Set();
+
+  /** When the button last went down, and the timer that lifts it back up. */
+  let pressStartedAt = 0;
+  let releaseTimer = null;
+
+  /** Shortest time the button stays visibly down, so even very fast taps are seen. */
+  const MIN_PRESS_MS = 110;
 
   let toastTimer = null;
 
@@ -131,16 +138,13 @@
   /* 2. COUNTING                                                         */
   /* ================================================================== */
 
-  /**
-   * Adds one tap.
-   * @param {{x:number, y:number}|null} point  where the tap happened (null = keyboard)
-   */
-  function countTap(point) {
+  /** Adds one tap. */
+  function countTap() {
     state.count += 1;
     saveState();
     renderCount();
     playTapFeedback();
-    animateTap(point);
+    animateTap();
   }
 
   /** Removes the last tap (never goes below zero). */
@@ -240,23 +244,56 @@
     return 'sm';
   }
 
-  /** Presses the 3D button down and draws a colored ripple where you tapped. */
-  function animateTap(point) {
+  /**
+   * Pushes the big 3D button down (it stays down while a finger or key is held).
+   * @param {number|string} pressId  the pointer id, or 'key' for the keyboard
+   */
+  function pressButton(pressId) {
+    activePresses.add(pressId);
+    clearTimeout(releaseTimer);
+    pressStartedAt = performance.now();
+    el.tapButton.classList.add('is-pressed');
+  }
+
+  /** Lets the button come back up once nothing holds it (after MIN_PRESS_MS at least). */
+  function releaseButton(pressId) {
+    activePresses.delete(pressId);
+    if (activePresses.size > 0) return;
+    const remaining = Math.max(0, MIN_PRESS_MS - (performance.now() - pressStartedAt));
+    clearTimeout(releaseTimer);
+    releaseTimer = setTimeout(() => {
+      if (activePresses.size === 0) el.tapButton.classList.remove('is-pressed');
+    }, remaining);
+  }
+
+  /** Lifts the button immediately (e.g. the window lost focus while a key was held). */
+  function releaseAllPresses() {
+    activePresses.clear();
+    clearTimeout(releaseTimer);
+    el.tapButton.classList.remove('is-pressed');
+  }
+
+  /** Tap feedback on top of the button press: number bump, outward ring, floating "+1". */
+  function animateTap() {
     if (prefersReducedMotion.matches) return;
 
-    el.tapButton.animate?.(
-      [{ transform: 'translateY(0)' }, { transform: 'translateY(6px) scale(0.985)' }, { transform: 'translateY(0)' }],
-      { duration: 140, easing: 'ease-out' },
+    el.countValue.animate?.(
+      [{ transform: 'scale(1)' }, { transform: 'scale(1.08)' }, { transform: 'scale(1)' }],
+      { duration: 180, easing: 'ease-out' },
     );
 
-    const area = el.tapArea.getBoundingClientRect();
-    const ripple = document.createElement('span');
-    rippleColorIndex = (rippleColorIndex % 3) + 1;
-    ripple.className = `ripple ripple-${rippleColorIndex}`;
-    ripple.style.left = `${point ? point.x - area.left : area.width / 2}px`;
-    ripple.style.top = `${point ? point.y - area.top : area.height / 2}px`;
-    el.tapArea.appendChild(ripple);
-    setTimeout(() => ripple.remove(), 650);
+    addTemporaryElement('tap-pulse', '', 600);
+    addTemporaryElement('tap-plus', '+1', 750);
+  }
+
+  /** Adds a short-lived decoration to the tap area and removes it after `lifetimeMs`. */
+  function addTemporaryElement(className, text, lifetimeMs) {
+    const element = document.createElement('span');
+    element.className = className;
+    element.textContent = text;
+    element.setAttribute('aria-hidden', 'true');
+    el.tapArea.appendChild(element);
+    setTimeout(() => element.remove(), lifetimeMs);
   }
 
   /** Syncs every setting control with the current state. */
@@ -649,8 +686,13 @@
     el.tapArea.addEventListener('pointerdown', (event) => {
       const isSecondaryMouseButton = event.pointerType === 'mouse' && event.button !== 0;
       if (isSecondaryMouseButton) return;
-      countTap({ x: event.clientX, y: event.clientY });
+      pressButton(event.pointerId);
+      countTap();
     });
+    // Lift the button when the finger/mouse is released anywhere (it may slide off the area).
+    window.addEventListener('pointerup', (event) => releaseButton(event.pointerId));
+    window.addEventListener('pointercancel', (event) => releaseButton(event.pointerId));
+    window.addEventListener('blur', releaseAllPresses);
     el.tapArea.addEventListener('contextmenu', (event) => event.preventDefault());
 
     // iPhone needs a completed touch before it allows audio.
@@ -737,7 +779,10 @@
       if (isShortcut) return;
 
       event.preventDefault(); // stop Space from scrolling or pressing a focused button
-      if (!event.repeat) countTap(null); // holding the key down counts once
+      if (!event.repeat) { // holding the key down counts once
+        pressButton('key');
+        countTap();
+      }
       return;
     }
 
@@ -749,7 +794,9 @@
 
   /** Stops the tap key's "key up" from activating a focused button (e.g. Space). */
   function handleKeyUp(event) {
-    if (!isAnyOverlayOpen() && KeyBinding.matches(event, state.tapKey)) event.preventDefault();
+    if (!KeyBinding.matches(event, state.tapKey)) return;
+    releaseButton('key');
+    if (!isAnyOverlayOpen()) event.preventDefault();
   }
 
 

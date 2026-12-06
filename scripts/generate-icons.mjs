@@ -6,6 +6,7 @@
  *   www/icons/*        website / PWA icons + favicon
  *   build/icon.png     desktop app icon (Windows, macOS, Linux)
  *   assets/*           source images for Android/iOS (then run `npm run mobile:icons`)
+ *   store/feature-graphic.png   Google Play feature graphic (1024×500)
  */
 import sharp from 'sharp';
 import { mkdir, writeFile } from 'node:fs/promises';
@@ -77,8 +78,28 @@ async function splash(outFile) {
   console.log('  ✓', outFile);
 }
 
+/** Google Play feature graphic (1024×500): icon + name + tagline on the brand green. */
+async function featureGraphic(outFile) {
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="500" viewBox="0 0 1024 500">
+    <defs>
+      <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+        <stop offset="0" stop-color="#21503a"/><stop offset="1" stop-color="#10241a"/>
+      </linearGradient>
+    </defs>
+    <rect width="1024" height="500" fill="url(#bg)"/>
+    <circle cx="80" cy="40" r="220" fill="${CENTER}" opacity="0.14"/>
+    <circle cx="980" cy="480" r="240" fill="#5fd38d" opacity="0.14"/>
+    <text x="440" y="235" font-family="Nunito, Arial Rounded MT Bold, Arial, sans-serif" font-size="92" font-weight="900" fill="#fdf6e3">TapCount</text>
+    <text x="444" y="300" font-family="Nunito, Arial, sans-serif" font-size="34" font-weight="700" fill="${RING_OUTER}">Tap. Count. Save.</text>
+    <text x="444" y="350" font-family="Nunito, Arial, sans-serif" font-size="26" font-weight="600" fill="#a9c2a6">50 sounds · 10 themes · cloud backup</text>
+  </svg>`;
+  const icon = await sharp(Buffer.from(iconSvg({ rounded: true }))).resize(300, 300).png().toBuffer();
+  await sharp(Buffer.from(svg)).composite([{ input: icon, left: 100, top: 100 }]).png().toFile(outFile);
+  console.log('  ✓', outFile);
+}
+
 async function main() {
-  await Promise.all(['www/icons', 'build', 'assets'].map((dir) => mkdir(dir, { recursive: true })));
+  await Promise.all(['www/icons', 'build', 'assets', 'store'].map((dir) => mkdir(dir, { recursive: true })));
 
   console.log('Web / PWA');
   await writeFile('www/icons/icon.svg', iconSvg({ rounded: true }));
@@ -97,6 +118,9 @@ async function main() {
   await png(backgroundSvg(), 1024, 'assets/icon-background.png');
   await splash('assets/splash.png');
   await splash('assets/splash-dark.png');
+
+  console.log('Store');
+  await featureGraphic('store/feature-graphic.png');
 
   console.log('Done.');
 }

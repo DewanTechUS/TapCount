@@ -157,6 +157,8 @@ async function runChecks(page, results) {
   const saveState = (state) => page.evaluate(`localStorage.setItem('tapcount:v1', '${JSON.stringify(state)}')`);
 
   // --- Fresh start ---
+  // Animations ON (the computer's own "reduce motion" setting would otherwise turn them off).
+  await page.send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: 'no-preference' }] });
   await page.setViewport(400, 800);
   await page.send('Page.navigate', { url: APP_URL });
   await wait(1200);
@@ -168,6 +170,37 @@ async function runChecks(page, results) {
   check('has 10 themes', (await page.evaluate(`document.querySelectorAll('[data-theme-id]').length`)) === 10);
   check('credits the developer', (await page.evaluate(`document.getElementById('developerLink')?.href`)) === 'https://dewanmahmud.com/');
   await page.screenshot('1-start.png');
+
+  // --- Visible tap feedback: the 3D button stays down while held, then comes back up ---
+  const [cx, cy] = await page.evaluate(`(() => {
+    const r = document.getElementById('tapArea').getBoundingClientRect();
+    return [r.x + r.width / 2, r.y + r.height / 2];
+  })()`);
+  await page.send('Input.dispatchMouseEvent', { type: 'mousePressed', x: cx, y: cy, button: 'left', clickCount: 1 });
+  await wait(60);
+  const isDownWhileHeld = await page.evaluate(`document.getElementById('tapButton').classList.contains('is-pressed')`);
+  const showsEffects = await page.evaluate(`Boolean(document.querySelector('.tap-pulse') && document.querySelector('.tap-plus'))`);
+  await page.screenshot('1b-pressed.png');
+  await wait(300);
+  const staysDownWhileHeld = await page.evaluate(`document.getElementById('tapButton').classList.contains('is-pressed')`);
+  await page.send('Input.dispatchMouseEvent', { type: 'mouseReleased', x: cx, y: cy, button: 'left', clickCount: 1 });
+  await wait(250);
+  const isUpAfterRelease = await page.evaluate(`!document.getElementById('tapButton').classList.contains('is-pressed')`);
+  check('tap button goes down and stays down while held', isDownWhileHeld && staysDownWhileHeld);
+  check('tap button comes back up after release', isUpAfterRelease);
+  check('each tap shows a pulse ring and "+1"', showsEffects);
+  await page.pressKey('Backspace', 'Backspace', 8); // undo that tap so the counts below start at 0
+
+  // With "reduce motion" on, the decorations are skipped but the press is still clearly shown.
+  await page.send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: 'reduce' }] });
+  await page.send('Input.dispatchMouseEvent', { type: 'mousePressed', x: cx, y: cy, button: 'left', clickCount: 1 });
+  await wait(60);
+  const pressedWithReducedMotion = await page.evaluate(`document.getElementById('tapButton').classList.contains('is-pressed')`);
+  await page.send('Input.dispatchMouseEvent', { type: 'mouseReleased', x: cx, y: cy, button: 'left', clickCount: 1 });
+  await wait(250);
+  check('press is still shown with "reduce motion" on', pressedWithReducedMotion);
+  await page.pressKey('Backspace', 'Backspace', 8);
+  await page.send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: 'no-preference' }] });
 
   // --- Counting with mouse and keyboard ---
   for (let i = 0; i < 3; i++) await page.click('#tapArea');

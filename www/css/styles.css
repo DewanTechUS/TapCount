@@ -127,11 +127,8 @@ kbd {
   display: grid;
   grid-template-rows: auto 1fr auto;
   padding: var(--safe-top) var(--safe-right) var(--safe-bottom) var(--safe-left);
-  /* Warm background: two soft color glows (red + green) over the main gradient */
-  background:
-    radial-gradient(45% 35% at 8% 6%, color-mix(in srgb, var(--accent-2) 22%, transparent), transparent 70%),
-    radial-gradient(50% 40% at 95% 96%, color-mix(in srgb, var(--accent-3) 20%, transparent), transparent 70%),
-    radial-gradient(120% 75% at 50% 45%, var(--bg-2) 0%, var(--bg) 72%);
+  /* Clean background: one soft spotlight behind the button */
+  background: radial-gradient(110% 70% at 50% 45%, var(--bg-2) 0%, var(--bg) 75%);
 }
 
 .topbar {
@@ -271,10 +268,19 @@ kbd {
 .icon-btn.is-off .icon-on { display: none; }
 .icon-btn.is-off .icon-off { display: block; }
 
-/* ---------- 5. Tap area, the big 3D tap button & the count ---------- */
+/* ---------- 5. Tap area, the big 3D tap button & the count ----------
+   The button works like a real arcade button:
+     .tap-socket   a dark recessed hole the button sits in
+     .tap-button   the button: colored top face + thick darker side (--depth)
+     .is-pressed   added by app.js while a finger/key is down: the button sinks
+                   into the socket, so every tap is clearly visible
+     .tap-pulse    a ring that grows outward on every tap
+     .tap-plus     a "+1" that floats up on every tap                          */
 
 .tap-area {
-  --size: min(70vw, 46vh, 330px);   /* diameter of the big button */
+  --size: min(66vw, 44vh, 320px);   /* diameter of the big button */
+  --depth: 14px;                    /* height of the button's 3D side */
+  --edge-color: color-mix(in srgb, var(--accent) 58%, black);
   position: relative;
   overflow: hidden;
   display: grid;
@@ -286,57 +292,80 @@ kbd {
   outline: none;
 }
 
-/* Soft colored glow behind the button */
-.tap-area::before {
-  content: "";
-  position: absolute;
-  left: 50%;
-  top: 50%;
-  width: calc(var(--size) * 1.6);
-  aspect-ratio: 1;
-  border-radius: 50%;
-  transform: translate(-50%, -50%);
-  background: radial-gradient(circle, color-mix(in srgb, var(--accent) 28%, transparent), transparent 62%);
-  pointer-events: none;
-}
-
-/* Three-color ring (green → yellow → red) around the button */
-.tap-ring {
+/* The recessed socket around the button */
+.tap-socket {
   grid-area: 1 / 1;
-  position: relative;          /* paint above the glow */
-  width: calc(var(--size) * 1.14);
+  width: calc(var(--size) + 30px);
   aspect-ratio: 1;
   border-radius: 50%;
-  background: conic-gradient(from -30deg, var(--accent-3), var(--accent), var(--accent-2), var(--accent-3));
-  opacity: 0.9;
-  -webkit-mask: radial-gradient(closest-side, transparent 86%, #000 87%);
-  mask: radial-gradient(closest-side, transparent 86%, #000 87%);
+  background: color-mix(in srgb, var(--bg) 78%, black);
+  box-shadow:
+    inset 0 8px 18px rgba(0, 0, 0, 0.5),
+    inset 0 -2px 0 rgba(255, 255, 255, 0.06),
+    0 1px 0 rgba(255, 255, 255, 0.08);
   pointer-events: none;
 }
 
-/* The big round button: a glossy dome in the main accent color,
-   sitting on a darker base (the 3D edge). */
+/* The button itself */
 .tap-button {
-  --dome-edge: color-mix(in srgb, var(--accent) 50%, black);
   grid-area: 1 / 1;
   position: relative;
-  margin-top: -12px;           /* leaves room for the 12px 3D edge below */
   width: var(--size);
   aspect-ratio: 1;
+  margin-top: calc(var(--depth) * -1);   /* raised: its 3D side shows below */
   border-radius: 50%;
   display: grid;
   place-items: center;
   color: var(--accent-text);
   container-type: inline-size;
-  background:
-    radial-gradient(circle at 32% 26%, color-mix(in srgb, var(--accent) 55%, white) 0%, transparent 42%),
-    radial-gradient(circle at 50% 50%, var(--accent) 55%, color-mix(in srgb, var(--accent) 80%, black) 100%);
+  background: linear-gradient(180deg,
+    color-mix(in srgb, var(--accent) 78%, white) 0%,
+    var(--accent) 38%,
+    color-mix(in srgb, var(--accent) 90%, black) 100%);
   box-shadow:
-    0 12px 0 var(--dome-edge),
-    0 26px 44px rgba(0, 0, 0, 0.35),
-    inset 0 -10px 24px color-mix(in srgb, var(--accent) 70%, black),
-    inset 0 4px 8px rgba(255, 255, 255, 0.45);
+    0 var(--depth) 0 var(--edge-color),                         /* the 3D side */
+    0 calc(var(--depth) + 12px) 26px rgba(0, 0, 0, 0.35),      /* shadow on the socket */
+    inset 0 3px 0 rgba(255, 255, 255, 0.45),                   /* shine on the top edge */
+    inset 0 -6px 14px rgba(0, 0, 0, 0.12);
+  transition: transform 0.07s ease-out, box-shadow 0.07s ease-out, filter 0.07s ease-out;
   pointer-events: none;
+}
+
+/* PRESSED: the button sinks down into the socket */
+.tap-button.is-pressed {
+  transform: translateY(calc(var(--depth) - 3px));
+  filter: brightness(0.94);
+  box-shadow:
+    0 3px 0 var(--edge-color),
+    0 5px 10px rgba(0, 0, 0, 0.3),
+    inset 0 2px 0 rgba(255, 255, 255, 0.3),
+    inset 0 10px 22px rgba(0, 0, 0, 0.18);
+}
+
+/* Ring that grows outward from the button on every tap */
+.tap-pulse {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: var(--size);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  border: 4px solid var(--accent);
+  pointer-events: none;
+  animation: tap-pulse 0.55s ease-out forwards;
+}
+
+/* "+1" that floats up above the button on every tap */
+.tap-plus {
+  position: absolute;
+  left: 50%;
+  top: calc(50% - var(--size) / 2 - 44px);
+  font-size: 30px;
+  font-weight: 900;
+  color: var(--accent);
+  text-shadow: 0 2px 0 rgba(0, 0, 0, 0.25);
+  pointer-events: none;
+  animation: tap-plus 0.7s ease-out forwards;
 }
 
 .counter {
@@ -350,7 +379,7 @@ kbd {
   font-weight: 900;
   letter-spacing: -0.03em;
   font-variant-numeric: tabular-nums;
-  text-shadow: 0 2px 0 rgba(255, 255, 255, 0.35);
+  text-shadow: 0 2px 0 rgba(255, 255, 255, 0.3);
 }
 
 /* Font size shrinks as the number gets longer (set by app.js). cqi = % of the button width. */
@@ -382,21 +411,6 @@ kbd {
 @media (hover: hover) and (pointer: fine) {
   .hint-key { display: inline; }
 }
-
-/* Ripple that grows from where you tapped; color cycles through the 3 accents */
-.ripple {
-  position: absolute;
-  width: 24px;
-  height: 24px;
-  margin: -12px 0 0 -12px;
-  border-radius: 50%;
-  opacity: 0.35;
-  pointer-events: none;
-  animation: ripple 0.6s ease-out forwards;
-}
-.ripple-1 { background: var(--accent); }
-.ripple-2 { background: var(--accent-2); }
-.ripple-3 { background: var(--accent-3); }
 
 /* ---------- 6. Panels (settings + history sheets) ---------- */
 
@@ -784,7 +798,18 @@ kbd {
 
 /* ---------- 10. Animations & responsive tweaks ---------- */
 
-@keyframes ripple { to { transform: scale(22); opacity: 0; } }
+@keyframes tap-pulse {
+  from { transform: translate(-50%, -50%) scale(1); opacity: 0.7; }
+  to   { transform: translate(-50%, -50%) scale(1.32); opacity: 0; }
+}
+@keyframes tap-plus {
+  from { transform: translate(-50%, 0) scale(0.8); opacity: 0; }
+  20%  { transform: translate(-50%, -8px) scale(1.1); opacity: 1; }
+  to   { transform: translate(-50%, -46px) scale(1); opacity: 0; }
+}
+@keyframes count-bump {
+  50% { transform: scale(1.08); }
+}
 @keyframes fade-in { from { opacity: 0; } }
 @keyframes slide-up { from { transform: translateY(40px); opacity: 0; } }
 @keyframes pop-in { from { transform: scale(0.92); opacity: 0; } }

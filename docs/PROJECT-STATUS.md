@@ -13,53 +13,63 @@ _Last updated: December 6, 2026 · Current version: **1.0.0**_
 |------|-------|
 | Code (GitHub) | https://github.com/DewanTechUS/TapCount |
 | Live website | https://dewantechus.github.io/TapCount/ |
-| Automatic builds | https://github.com/DewanTechUS/TapCount/actions |
 | Desktop downloads | https://github.com/DewanTechUS/TapCount/releases |
+| Automatic builds | https://github.com/DewanTechUS/TapCount/actions |
 | Developer | Dewan Mahmud, Full-Stack Software Engineer, https://dewanmahmud.com |
 | GitHub account | DewanTechUS |
-| Private info (emails, passwords, keystores) | `PRIVATE-NOTES.md`, on your own computer only, never on GitHub |
+| App ID (all platforms) | `com.dewantech.tapcount` |
+| Private info (emails, passwords, keystores) | `PRIVATE-NOTES.md`: on your own computer only, never on GitHub |
 
 ---
 
 ## ✅ Done
 
-- [x] Web app: counting, undo, reset with confirmation
-- [x] 50 tap sounds (10 groups × 5), sound on/off, volume
-- [x] Vibration on/off (native haptics in phone apps)
-- [x] 10 themes
-- [x] Custom tap key for keyboards / input devices (default Space)
-- [x] Saves count + settings on the device; works offline (PWA, installable)
-- [x] Desktop wrapper (Electron); Windows build tested
-- [x] Android and iOS projects generated (Capacitor), icons and splash screens generated
-- [x] Privacy policy (`PRIVACY.md`), MIT license
-- [x] Automatic tests (`npm test`, 24 checks), also run on GitHub for every push
-- [x] GitHub Actions: auto-deploy website; build desktop installers on version tags
-- [x] Code pushed to GitHub (first push: Dec 6, 2026)
-- [x] Website live on GitHub Pages: https://dewantechus.github.io/TapCount/
-- [x] Full documentation in `docs/`
+**App**
+- [x] Tap to count (touch, mouse, keyboard, input devices); undo; reset with confirmation
+- [x] 50 synthesized tap sounds (10 groups × 5), sound on/off, volume
+- [x] Vibration on/off (native haptics in the phone apps)
+- [x] 10 warm themes (green / yellow / red mixes), 3D buttons, Nunito font
+- [x] Big arcade-style 3D tap button: sinks into its socket on every tap, pulse ring, floating "+1"
+- [x] Custom tap key (default Space)
+- [x] **Counting history**: save with optional name, Save & reset, delete, clear all
+- [x] **Backup to the user's own cloud** (share sheet / Save As), CSV export, restore
+- [x] Works offline; installable website (PWA)
+- [x] Developer credit in the app (Settings → About), README, LICENSE
+
+**Platforms**
+- [x] Website live on GitHub Pages
+- [x] Desktop installers build on GitHub for Windows, macOS (universal) and Linux
+- [x] Android project builds on GitHub (test APK available as a workflow artifact)
+- [x] iOS project compiles on GitHub
+- [x] App ID `com.dewantech.tapcount`; icons and splash screens for every platform
+
+**Quality & docs**
+- [x] 45 automated end-to-end checks (`npm test`), run on every push
+- [x] Store screenshots for every required size (`npm run screenshots`)
+- [x] Google Play feature graphic (`store/feature-graphic.png`)
+- [x] Store listing text and privacy answers (`store/LISTING.md`)
+- [x] Privacy policy, MIT license, changelog, full documentation in `docs/`
+- [x] Personal info kept out of the public repo (noreply email, `PRIVATE-NOTES.md`)
 
 ## ⏳ To do: in this order
 
-1. ~~**Turn on the live website**~~ ✅ Done Dec 6, 2026. Live and passing all tests.
-   GitHub repo → **Settings → Pages → Source: GitHub Actions**, then
-   **Actions → Deploy website → Re-run**. Check https://dewantechus.github.io/TapCount/ works.
-2. ~~**Choose the final app ID**~~ ✅ Done Dec 6, 2026: **`com.dewantech.tapcount`**
-   (Android, iOS and desktop). Use this exact ID when creating the app in the
-   Google Play Console and App Store Connect. It can't change after the first upload.
-3. **Test on real phones**: one iPhone, one Android (sound, vibration, notch/safe areas).
-4. **Developer accounts**: Google Play Console ($25 once) and Apple Developer ($99/year).
-5. **Android release**: create the upload keystore (**back it up!**), build the `.aab`, upload.
-6. **iOS release**: needs a Mac + Xcode. Archive and upload to App Store Connect.
-7. **Store listings**: screenshots, description, privacy answers ("No data collected").
-8. **Desktop release**: `git tag v1.0.0 && git push origin v1.0.0`.
-   Optional but recommended: Windows code-signing certificate + Apple notarization.
+1. **Test on real phones**: one iPhone, one Android (sound, vibration, backup to Drive/iCloud,
+   notch/safe areas). Use the website (Add to Home Screen) or the test APK.
+2. **Developer accounts**: Google Play Console ($25 once) and Apple Developer ($99/year).
+3. **Android release**: create the upload keystore (**back it up!**), build the `.aab`, upload.
+   Steps: [RELEASING.md § 5](RELEASING.md#5-android-google-play).
+4. **iOS release**: needs a Mac + Xcode. Steps: [RELEASING.md § 6](RELEASING.md#6-iphone--ipad-app-store).
+5. **Code signing for desktop** (optional but recommended): Windows certificate +
+   Apple notarization, so users don't see security warnings.
 
 ## 💡 Ideas for later (not started)
 
-- Multiple named counters (e.g. "Push-ups", "Laps")
-- Target/goal with a sound when reached
+- Direct "Sign in with Google" sync to Google Drive (needs a Google Cloud project,
+  OAuth consent screen verification, and a privacy policy update)
+- Multiple named counters at the same time
+- Target / goal with a sound when reached
 - Keep-screen-awake option
-- History / daily totals
+- Charts of daily totals
 - Gamepad button support
 
 ---
@@ -69,16 +79,13 @@ _Last updated: December 6, 2026 · Current version: **1.0.0**_
 | Decision | Reason |
 |----------|--------|
 | Plain HTML/CSS/JavaScript, no framework, no build step | Small, fast, easy to read; the same files run everywhere |
-| Scripts are classic `<script>` files, not ES modules | ES modules don't load reliably from `file://`, which is how the desktop app opens the page |
-| Sounds are synthesized (Web Audio), not audio files | Tiny app size and near-zero delay |
-| Capacitor for phones, Electron for desktop | Both wrap the same `www/` folder, so there's one codebase |
+| Classic `<script>` files, not ES modules | ES modules don't load reliably from `file://` (desktop app) |
+| Sounds synthesized with Web Audio, not audio files | Tiny app and near-zero delay |
+| Capacitor (phones) + Electron (desktop) | Both wrap the same `www/` folder: one codebase |
 | GitHub Pages for the website | Free, automatic on every push |
-| `localStorage` for saving | Nothing leaves the device, so the privacy policy stays simple |
-
-## Known issues on the original development PC (Windows)
-
-- Electron's installer needed the **Visual C++ Redistributable**, which wasn't installed.
-  Electron was unpacked by hand as a workaround.
-- **Windows Application Control / Smart App Control** blocks unsigned `.exe` files,
-  so the desktop app couldn't be launched there. The web version and `npm test` work fine.
-  See [TROUBLESHOOTING.md](TROUBLESHOOTING.md).
+| `localStorage` for count, settings and history | Nothing leaves the device, so the privacy policy stays "no data collected" |
+| Cloud backup through the system share/save window, not a Google sign-in | Works with every cloud on every platform, no server, no account, no OAuth review |
+| Warm three-accent themes + 3D buttons | Requested by the owner: friendlier, less "blue and robotic" |
+| Clean arcade-style button that visibly sinks on tap (min 110 ms) | Requested by the owner: every tap must be clearly visible; busy ring/ripples removed |
+| Store screenshots kept local (`store/screenshots/` ignored) | 24 MB of images; regenerate any time with `npm run screenshots` |
+| Node.js 24 everywhere | Required by Capacitor 9 |
