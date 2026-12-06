@@ -9,6 +9,7 @@
   "author": "TapCount",
   "scripts": {
     "start": "node scripts/serve.mjs",
+    "test": "node tests/e2e.mjs",
     "desktop": "electron .",
     "icons": "node scripts/generate-icons.mjs",
     "build:win": "electron-builder --win",

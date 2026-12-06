@@ -25,3 +25,15 @@ ios/App/App.xcodeproj/xcuserdata/
 .env
 *.p12
 *.pfx
+
+# ---- Private: never upload ----
+PRIVATE-NOTES.md
+private/
+*.secret
+*.mobileprovision
+*.p8
+*.cer
+*.certSigningRequest
+google-services.json
+GoogleService-Info.plist
+.env.*
