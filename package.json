@@ -1,0 +1,71 @@
+{
+  "name": "tapcount",
+  "productName": "TapCount",
+  "version": "1.0.0",
+  "description": "A simple, fast tap counter with sounds, vibration and themes.",
+  "main": "electron/main.js",
+  "private": true,
+  "license": "MIT",
+  "author": "TapCount",
+  "scripts": {
+    "start": "node scripts/serve.mjs",
+    "desktop": "electron .",
+    "icons": "node scripts/generate-icons.mjs",
+    "build:win": "electron-builder --win",
+    "build:mac": "electron-builder --mac",
+    "build:linux": "electron-builder --linux",
+    "mobile:icons": "capacitor-assets generate --android --ios --iconBackgroundColor \"#5b5bf0\" --iconBackgroundColorDark \"#5b5bf0\" --splashBackgroundColor \"#0f1115\" --splashBackgroundColorDark \"#0f1115\"",
+    "android": "cap sync android && cap open android",
+    "ios": "cap sync ios && cap open ios"
+  },
+  "dependencies": {
+    "@capacitor/android": "^9.1.0",
+    "@capacitor/app": "^9.0.2",
+    "@capacitor/core": "^9.1.0",
+    "@capacitor/haptics": "^9.0.0",
+    "@capacitor/ios": "^9.1.0",
+    "@capacitor/status-bar": "^9.0.2"
+  },
+  "devDependencies": {
+    "@capacitor/assets": "^4.0.0",
+    "@capacitor/cli": "^9.1.0",
+    "electron": "^45.6.1",
+    "electron-builder": "^26.18.0",
+    "sharp": "^0.35.6"
+  },
+  "build": {
+    "appId": "com.tapcount.app",
+    "productName": "TapCount",
+    "copyright": "Copyright © 2026 TapCount",
+    "directories": {
+      "output": "dist",
+      "buildResources": "build"
+    },
+    "files": [
+      "electron/**/*",
+      "www/**/*",
+      "build/icon.png",
+      "package.json",
+      "!node_modules/**/*"
+    ],
+    "win": {
+      "target": ["nsis", "portable"],
+      "icon": "build/icon.png"
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true
+    },
+    "mac": {
+      "target": ["dmg"],
+      "category": "public.app-category.utilities",
+      "icon": "build/icon.png"
+    },
+    "linux": {
+      "target": ["AppImage", "deb"],
+      "category": "Utility",
+      "icon": "build/icon.png"
+    }
+  }
+}

@@ -1,0 +1,560 @@
+/* =====================================================================
+   TapCount styles
+   Colors come from CSS variables set by themes.js — never hard-code
+   colors below, use the variables so all 10 themes keep working.
+   ===================================================================== */
+
+:root {
+  /* Theme colors (defaults = Midnight; themes.js overwrites these) */
+  --bg: #0f1115;
+  --bg-2: #1c2030;
+  --sheet: #171a22;
+  --text: #f4f5f7;
+  --muted: #8b90a0;
+  --accent: #7c8cff;
+  --accent-text: #0f1115;
+
+  /* Derived colors — automatically follow the theme */
+  --surface: color-mix(in srgb, var(--text) 7%, transparent);
+  --surface-strong: color-mix(in srgb, var(--text) 12%, transparent);
+  --line: color-mix(in srgb, var(--text) 12%, transparent);
+  --danger: #e5484d;
+
+  /* Layout */
+  --radius: 16px;
+  --safe-top: env(safe-area-inset-top, 0px);
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+  --safe-left: env(safe-area-inset-left, 0px);
+  --safe-right: env(safe-area-inset-right, 0px);
+  --font: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+}
+
+/* ---------- Base ---------- */
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+  -webkit-tap-highlight-color: transparent;
+}
+
+html,
+body {
+  margin: 0;
+  height: 100%;
+  overflow: hidden;            /* app-like: the page itself never scrolls */
+  overscroll-behavior: none;   /* no pull-to-refresh / rubber banding */
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--font);
+  -webkit-font-smoothing: antialiased;
+}
+
+body {
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;  /* no iOS long-press menu */
+}
+
+button {
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+}
+
+button:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+[hidden] {
+  display: none !important;
+}
+
+svg {
+  width: 22px;
+  height: 22px;
+  fill: currentColor;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+kbd {
+  font-family: inherit;
+  font-size: 0.85em;
+  font-weight: 600;
+  padding: 2px 8px;
+  border-radius: 6px;
+  background: var(--surface-strong);
+  border: 1px solid var(--line);
+  border-bottom-width: 2px;
+}
+
+/* ---------- App layout: top bar / tap area / bottom bar ---------- */
+
+.app {
+  height: 100vh;
+  height: 100dvh;
+  display: grid;
+  grid-template-rows: auto 1fr auto;
+  padding: var(--safe-top) var(--safe-right) var(--safe-bottom) var(--safe-left);
+  background: radial-gradient(120% 70% at 50% 45%, var(--bg-2) 0%, var(--bg) 70%);
+  transition: background-color 0.3s;
+}
+
+.topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 12px 16px;
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-weight: 700;
+  font-size: 17px;
+  letter-spacing: -0.01em;
+}
+
+.brand-dot {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: var(--accent);
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--accent) 25%, transparent);
+}
+
+.topbar-actions {
+  display: flex;
+  gap: 8px;
+}
+
+/* Round-cornered icon buttons (sound, vibration, settings, close) */
+.icon-btn {
+  width: 44px;
+  height: 44px;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border-radius: 14px;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  transition: background-color 0.15s, color 0.15s, transform 0.1s;
+}
+
+.icon-btn:hover { background: var(--surface-strong); }
+.icon-btn:active { transform: scale(0.94); }
+.icon-btn svg { width: 20px; height: 20px; }
+
+/* Toggle buttons show one of two icons */
+.icon-btn .icon-off { display: none; }
+.icon-btn.is-off { color: var(--muted); }
+.icon-btn.is-off .icon-on { display: none; }
+.icon-btn.is-off .icon-off { display: block; }
+
+/* ---------- Tap area & counter ---------- */
+
+.tap-area {
+  position: relative;
+  overflow: hidden;
+  display: grid;
+  place-items: center;
+  margin: 4px 16px;
+  border-radius: 32px;
+  cursor: pointer;
+  touch-action: manipulation;  /* no double-tap zoom */
+  outline: none;
+}
+
+/* The soft circle behind the number */
+.tap-area::before {
+  content: "";
+  position: absolute;
+  width: min(72vw, 52vh, 360px);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  box-shadow: 0 0 80px color-mix(in srgb, var(--accent) 14%, transparent);
+  transition: transform 0.12s ease-out;
+}
+
+.tap-area:active::before { transform: scale(0.97); }
+
+.counter {
+  position: relative;
+  text-align: center;
+  pointer-events: none;
+}
+
+.count {
+  display: block;
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: -0.045em;
+  font-variant-numeric: tabular-nums;
+  will-change: transform;
+}
+
+/* Font size shrinks as the number gets longer (set by app.js) */
+.count[data-size="xl"] { font-size: clamp(84px, min(30vw, 22vh), 190px); }
+.count[data-size="lg"] { font-size: clamp(64px, min(20vw, 16vh), 140px); }
+.count[data-size="md"] { font-size: clamp(48px, min(14vw, 12vh), 104px); }
+.count[data-size="sm"] { font-size: clamp(36px, min(10vw, 9vh), 80px); }
+
+.count-label {
+  margin-top: 10px;
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.tap-hint {
+  position: absolute;
+  bottom: 14px;
+  margin: 0;
+  font-size: 13px;
+  color: var(--muted);
+  pointer-events: none;
+}
+
+/* "or press Space" only on devices with a real keyboard + mouse */
+.hint-key { display: none; }
+@media (hover: hover) and (pointer: fine) {
+  .hint-key { display: inline; }
+}
+
+/* Ripple that grows from where you tapped */
+.ripple {
+  position: absolute;
+  width: 24px;
+  height: 24px;
+  margin: -12px 0 0 -12px;
+  border-radius: 50%;
+  background: var(--accent);
+  opacity: 0.3;
+  pointer-events: none;
+  animation: ripple 0.6s ease-out forwards;
+}
+
+@keyframes ripple {
+  to { transform: scale(22); opacity: 0; }
+}
+
+/* ---------- Bottom bar ---------- */
+
+.bottombar {
+  display: flex;
+  justify-content: center;
+  gap: 12px;
+  padding: 12px 16px 18px;
+}
+
+.pill-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-width: 120px;
+  height: 48px;
+  padding: 0 22px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  font-size: 15px;
+  font-weight: 600;
+  transition: background-color 0.15s, transform 0.1s;
+}
+
+.pill-btn svg { width: 18px; height: 18px; fill: none; }
+.pill-btn:not(:disabled):hover { background: var(--surface-strong); }
+.pill-btn:not(:disabled):active { transform: scale(0.96); }
+
+.pill-btn.danger {
+  background: var(--danger);
+  border-color: var(--danger);
+  color: #fff;
+}
+.pill-btn.danger:hover { background: #d63d42; }
+
+/* ---------- Overlays: settings sheet + confirm dialog ---------- */
+
+.overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 10;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  background: rgba(0, 0, 0, 0.5);
+  -webkit-backdrop-filter: blur(6px);
+  backdrop-filter: blur(6px);
+  animation: fade-in 0.18s ease-out;
+}
+
+.overlay-center { align-items: center; padding: 16px; }
+
+.sheet {
+  width: min(560px, 100%);
+  max-height: 88vh;
+  max-height: 88dvh;
+  display: flex;
+  flex-direction: column;
+  background: var(--sheet);
+  border: 1px solid var(--line);
+  border-bottom: none;
+  border-radius: 24px 24px 0 0;
+  box-shadow: 0 -10px 40px rgba(0, 0, 0, 0.3);
+  animation: slide-up 0.24s cubic-bezier(0.2, 0.8, 0.2, 1);
+  outline: none;
+}
+
+/* On tablets / desktops the sheet floats in the middle */
+@media (min-width: 700px) and (min-height: 600px) {
+  .overlay { align-items: center; }
+  .sheet { border-radius: 24px; border-bottom: 1px solid var(--line); }
+}
+
+.sheet-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 16px 16px 8px 22px;
+}
+
+.sheet-header h2 { margin: 0; font-size: 20px; }
+
+.sheet-body {
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 4px 22px calc(22px + var(--safe-bottom));
+  user-select: none;
+}
+
+.group { padding: 14px 0; border-bottom: 1px solid var(--line); }
+.group:last-of-type { border-bottom: none; }
+
+.group h3 {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0 0 10px;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.badge {
+  font-size: 12px;
+  letter-spacing: 0;
+  text-transform: none;
+  font-weight: 600;
+  color: var(--accent);
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  min-height: 48px;
+  font-size: 16px;
+}
+
+.row > span { display: flex; flex-direction: column; }
+
+.note {
+  margin-top: 2px;
+  font-size: 12px;
+  color: var(--muted);
+}
+
+/* iOS-style switch built from a checkbox */
+.switch {
+  appearance: none;
+  -webkit-appearance: none;
+  flex-shrink: 0;
+  position: relative;
+  width: 50px;
+  height: 30px;
+  margin: 0;
+  border-radius: 999px;
+  background: var(--surface-strong);
+  cursor: pointer;
+  transition: background-color 0.2s;
+}
+
+.switch::after {
+  content: "";
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.3);
+  transition: transform 0.2s;
+}
+
+.switch:checked { background: var(--accent); }
+.switch:checked::after { transform: translateX(20px); }
+
+.slider {
+  width: min(220px, 55%);
+  accent-color: var(--accent);
+  cursor: pointer;
+}
+
+/* Sound chips */
+.sound-group + .sound-group { margin-top: 12px; }
+
+.sound-group h4 {
+  margin: 0 0 8px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--muted);
+}
+
+.chips { display: flex; flex-wrap: wrap; gap: 8px; }
+
+.chip {
+  height: 36px;
+  padding: 0 14px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  font-size: 14px;
+  font-weight: 500;
+  transition: background-color 0.15s, transform 0.1s;
+}
+
+.chip:hover { background: var(--surface-strong); }
+.chip:active { transform: scale(0.95); }
+.chip.is-selected {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--accent-text);
+  font-weight: 600;
+}
+
+/* Theme swatches — each shows its own colors */
+.theme-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(92px, 1fr));
+  gap: 10px;
+}
+
+.theme-swatch {
+  position: relative;
+  height: 68px;
+  padding: 10px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  align-items: flex-start;
+  border-radius: 14px;
+  border: 2px solid var(--line);
+  background: radial-gradient(circle at 70% 30%, var(--swatch-bg-2), var(--swatch-bg));
+  color: var(--swatch-text);
+  text-align: left;
+  transition: transform 0.1s, border-color 0.15s;
+}
+
+.theme-swatch:active { transform: scale(0.96); }
+.theme-swatch.is-selected { border-color: var(--accent); box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent) 30%, transparent); }
+
+.swatch-dot {
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: var(--swatch-accent);
+}
+
+.swatch-name { font-size: 13px; font-weight: 600; }
+
+/* Tap key button */
+.key-btn {
+  flex-shrink: 0;
+  min-width: 96px;
+  height: 44px;
+  padding: 0 12px;
+  border-radius: 12px;
+  border: 1px dashed var(--line);
+  background: var(--surface);
+}
+
+.key-btn kbd { font-size: 14px; }
+.key-btn.is-listening {
+  border: 1px solid var(--accent);
+  animation: pulse 1.2s ease-in-out infinite;
+}
+
+.link-btn {
+  margin-top: 4px;
+  padding: 6px 0;
+  border: none;
+  background: none;
+  color: var(--accent);
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.about {
+  margin: 18px 0 0;
+  text-align: center;
+  font-size: 12px;
+  color: var(--muted);
+}
+
+/* Confirm dialog */
+.dialog {
+  width: min(360px, 100%);
+  padding: 24px;
+  border-radius: 22px;
+  background: var(--sheet);
+  border: 1px solid var(--line);
+  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.4);
+  text-align: center;
+  animation: pop-in 0.2s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.dialog h2 { margin: 0 0 8px; font-size: 20px; }
+.dialog p { margin: 0 0 20px; color: var(--muted); }
+.dialog p strong { color: var(--text); }
+.dialog-actions { display: flex; gap: 10px; }
+.dialog-actions .pill-btn { flex: 1; min-width: 0; }
+
+/* ---------- Animations ---------- */
+
+@keyframes fade-in { from { opacity: 0; } }
+@keyframes slide-up { from { transform: translateY(40px); opacity: 0; } }
+@keyframes pop-in { from { transform: scale(0.92); opacity: 0; } }
+@keyframes pulse { 50% { box-shadow: 0 0 0 6px color-mix(in srgb, var(--accent) 25%, transparent); } }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+/* Very short screens (landscape phones) */
+@media (max-height: 480px) {
+  .topbar { padding: 6px 16px; }
+  .bottombar { padding: 6px 16px 10px; }
+  .tap-hint { display: none; }
+}

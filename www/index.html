@@ -1,0 +1,159 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <!-- viewport-fit=cover lets the app use the full screen on notched phones;
+       user-scalable=no stops fast double-taps from zooming the page. -->
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+  <title>TapCount</title>
+  <meta name="description" content="TapCount — a simple, fast tap counter with sounds, vibration and themes.">
+  <meta name="theme-color" content="#0f1115">
+  <meta name="color-scheme" content="dark light">
+
+  <!-- Installable web app (PWA) -->
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+  <link rel="icon" href="icons/favicon-32.png" sizes="32x32" type="image/png">
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="TapCount">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+
+  <link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+
+  <!-- ===================== MAIN SCREEN ===================== -->
+  <main id="app" class="app">
+
+    <header class="topbar">
+      <div class="brand">
+        <span class="brand-dot" aria-hidden="true"></span>
+        <span>TapCount</span>
+      </div>
+
+      <div class="topbar-actions">
+        <!-- Quick sound on/off -->
+        <button id="soundToggle" class="icon-btn" type="button" aria-label="Sound" aria-pressed="true" title="Sound on/off">
+          <svg class="icon-on" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9H4z"/><path d="M16 8.5a5 5 0 0 1 0 7M18.5 6a8.5 8.5 0 0 1 0 12" fill="none"/></svg>
+          <svg class="icon-off" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9H4z"/><path d="M17 9l5 6M22 9l-5 6" fill="none"/></svg>
+        </button>
+
+        <!-- Quick vibration on/off -->
+        <button id="vibrationToggle" class="icon-btn" type="button" aria-label="Vibration" aria-pressed="true" title="Vibration on/off">
+          <svg class="icon-on" viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="3" width="8" height="18" rx="2" fill="none"/><path d="M4 8v8M20 8v8M1.5 10v4M22.5 10v4" fill="none"/></svg>
+          <svg class="icon-off" viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="3" width="8" height="18" rx="2" fill="none"/><path d="M3 3l18 18" fill="none"/></svg>
+        </button>
+
+        <!-- Opens the settings sheet -->
+        <button id="settingsButton" class="icon-btn" type="button" aria-label="Settings" title="Settings">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3" fill="none"/><path fill="none" d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>
+        </button>
+      </div>
+    </header>
+
+    <!-- The big area you tap. Every tap / click / key press adds 1. -->
+    <section id="tapArea" class="tap-area" aria-label="Tap anywhere to count">
+      <div class="counter">
+        <output id="countValue" class="count" data-size="xl">0</output>
+        <div id="countLabel" class="count-label">taps</div>
+      </div>
+      <p class="tap-hint">Tap anywhere<span class="hint-key"> · or press <kbd id="hintKey">Space</kbd></span></p>
+    </section>
+
+    <footer class="bottombar">
+      <button id="undoButton" class="pill-btn" type="button" title="Remove last tap (Backspace)">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 14L4 9l5-5" fill="none"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11" fill="none"/></svg>
+        Undo
+      </button>
+      <button id="resetButton" class="pill-btn" type="button" title="Reset to zero">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7L3 8" fill="none"/><path d="M3 3v5h5" fill="none"/></svg>
+        Reset
+      </button>
+    </footer>
+  </main>
+
+
+  <!-- ===================== SETTINGS SHEET ===================== -->
+  <div id="settingsOverlay" class="overlay" hidden>
+    <section class="sheet" role="dialog" aria-modal="true" aria-labelledby="settingsTitle" tabindex="-1" data-autofocus>
+      <div class="sheet-header">
+        <h2 id="settingsTitle">Settings</h2>
+        <button id="closeSettings" class="icon-btn" type="button" aria-label="Close settings">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" fill="none"/></svg>
+        </button>
+      </div>
+
+      <div class="sheet-body">
+
+        <!-- Feedback: sound, volume, vibration -->
+        <div class="group">
+          <h3>Feedback</h3>
+          <label class="row">
+            <span>Sound</span>
+            <input id="soundSwitch" class="switch" type="checkbox" role="switch">
+          </label>
+          <label class="row">
+            <span>Volume</span>
+            <input id="volumeSlider" class="slider" type="range" min="0" max="100" step="1">
+          </label>
+          <label class="row">
+            <span>Vibration <small id="vibrationNote" class="note"></small></span>
+            <input id="vibrationSwitch" class="switch" type="checkbox" role="switch">
+          </label>
+        </div>
+
+        <!-- 50 sounds, grouped into 10 categories (built by app.js) -->
+        <div class="group">
+          <h3>Tap sound <span id="currentSoundName" class="badge"></span></h3>
+          <div id="soundList" class="sound-list"></div>
+        </div>
+
+        <!-- 10 themes (built by app.js) -->
+        <div class="group">
+          <h3>Theme</h3>
+          <div id="themeGrid" class="theme-grid"></div>
+        </div>
+
+        <!-- Keyboard / input-device key that counts a tap -->
+        <div class="group">
+          <h3>Tap key</h3>
+          <div class="row">
+            <span>Key that counts a tap
+              <small class="note">Works with keyboards, foot pedals, presenter clickers and other input devices.</small>
+            </span>
+            <button id="keyButton" class="key-btn" type="button" aria-label="Change tap key">
+              <kbd id="keyLabel">Space</kbd>
+            </button>
+          </div>
+          <button id="keyResetButton" class="link-btn" type="button">Reset to Space</button>
+        </div>
+
+        <p class="about">TapCount <span id="appVersion"></span> · No ads · No tracking · Works offline</p>
+      </div>
+    </section>
+  </div>
+
+
+  <!-- ===================== RESET CONFIRMATION ===================== -->
+  <div id="confirmOverlay" class="overlay overlay-center" hidden>
+    <div class="dialog" role="alertdialog" aria-modal="true" aria-labelledby="confirmTitle">
+      <h2 id="confirmTitle">Reset counter?</h2>
+      <p>Your count of <strong id="confirmCount">0</strong> will go back to 0.</p>
+      <div class="dialog-actions">
+        <button id="confirmCancel" class="pill-btn" type="button" data-autofocus>Cancel</button>
+        <button id="confirmReset" class="pill-btn danger" type="button">Reset</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Scripts: each file has one job. Order matters (app.js uses the others). -->
+  <script src="js/storage.js"></script>
+  <script src="js/themes.js"></script>
+  <script src="js/sounds.js"></script>
+  <script src="js/haptics.js"></script>
+  <script src="js/keybinding.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
