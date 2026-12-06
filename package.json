@@ -12,11 +12,15 @@
     "url": "https://dewanmahmud.com"
   },
   "homepage": "https://dewantechus.github.io/TapCount/",
+  "engines": {
+    "node": ">=24"
+  },
   "scripts": {
     "start": "node scripts/serve.mjs",
     "test": "node tests/e2e.mjs",
     "desktop": "electron .",
     "icons": "node scripts/generate-icons.mjs",
+    "screenshots": "node scripts/screenshots.mjs",
     "build:win": "electron-builder --win",
     "build:mac": "electron-builder --mac",
     "build:linux": "electron-builder --linux",

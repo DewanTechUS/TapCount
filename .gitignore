@@ -37,3 +37,6 @@ private/
 google-services.json
 GoogleService-Info.plist
 .env.*
+
+# Store screenshots: regenerate with `npm run screenshots` (large, kept local)
+store/screenshots/

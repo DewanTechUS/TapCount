@@ -15,7 +15,7 @@ jobs:
       - uses: actions/checkout@v5
       - uses: actions/setup-node@v5
         with:
-          node-version: 22
+          node-version: 24
       # The tests use only Node.js built-ins + the Chrome already installed on the runner,
       # so no `npm install` is needed here.
       - run: node tests/e2e.mjs
