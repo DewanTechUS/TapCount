@@ -156,6 +156,7 @@ async function runChecks(page) {
   check('starts at 0', (await count()) === '0');
   check('has 50 sounds', (await page.evaluate(`document.querySelectorAll('[data-sound-id]').length`)) === 50);
   check('has 10 themes', (await page.evaluate(`document.querySelectorAll('[data-theme-id]').length`)) === 10);
+  check('credits the developer', (await page.evaluate(`document.getElementById('developerLink')?.href`)) === 'https://dewanmahmud.com/');
   await page.screenshot('1-start.png');
 
   // --- Counting with mouse and keyboard ---

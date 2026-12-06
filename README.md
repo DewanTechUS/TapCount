@@ -82,16 +82,16 @@ PRIVACY.md               Privacy policy (required by app stores)
 npm install
 npm start            # website at http://localhost:8080
 npm run desktop      # desktop app window
-npm test             # 23 automatic browser checks
+npm test             # 24 automatic browser checks
 ```
 
 ## Build it
 
 ### Desktop (Windows / macOS / Linux)
 ```bash
-npm run build:win     # → dist/TapCount Setup 1.0.0.exe + portable .exe
-npm run build:mac     # → dist/TapCount-1.0.0.dmg   (must run on a Mac)
-npm run build:linux   # → dist/TapCount-1.0.0.AppImage + .deb
+npm run build:win     # → dist/TapCount-Setup-1.0.0.exe + TapCount-Portable-1.0.0.exe
+npm run build:mac     # → dist/TapCount-1.0.0-mac.dmg   (must run on a Mac)
+npm run build:linux   # → dist/TapCount-1.0.0-linux-*.AppImage + .deb
 ```
 Or let GitHub build all three: push a tag `git tag v1.0.0 && git push origin v1.0.0`.
 The installers appear under **Releases** on your GitHub page.
@@ -146,3 +146,13 @@ npm run icons && npm run mobile:icons
 
 ## License
 MIT. See [LICENSE](LICENSE).
+
+## Developer
+
+**Dewan Mahmud**, Full-Stack Software Engineer
+
+- Website: [dewanmahmud.com](https://dewanmahmud.com)
+- GitHub: [@DewanTechUS](https://github.com/DewanTechUS)
+- LinkedIn: [Dewan Mahmud](https://www.linkedin.com/in/dewan-mahmud-a579a0265/)
+
+Questions or bug reports: [open an issue](https://github.com/DewanTechUS/TapCount/issues).

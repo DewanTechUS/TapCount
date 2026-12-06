@@ -6,7 +6,12 @@
   "main": "electron/main.js",
   "private": true,
   "license": "MIT",
-  "author": "TapCount",
+  "author": {
+    "name": "Dewan Mahmud",
+    "email": "221415561+DewanTechUS@users.noreply.github.com",
+    "url": "https://dewanmahmud.com"
+  },
+  "homepage": "https://dewantechus.github.io/TapCount/",
   "scripts": {
     "start": "node scripts/serve.mjs",
     "test": "node tests/e2e.mjs",
@@ -37,7 +42,7 @@
   "build": {
     "appId": "com.dewantech.tapcount",
     "productName": "TapCount",
-    "copyright": "Copyright © 2026 TapCount",
+    "copyright": "Copyright © 2026 Dewan Mahmud",
     "directories": {
       "output": "dist",
       "buildResources": "build"
@@ -56,17 +61,24 @@
     "nsis": {
       "oneClick": false,
       "allowToChangeInstallationDirectory": true,
-      "createDesktopShortcut": true
+      "createDesktopShortcut": true,
+      "artifactName": "TapCount-Setup-${version}.${ext}"
+    },
+    "portable": {
+      "artifactName": "TapCount-Portable-${version}.${ext}"
     },
     "mac": {
-      "target": ["dmg"],
+      "target": [{ "target": "dmg", "arch": ["universal"] }],
       "category": "public.app-category.utilities",
-      "icon": "build/icon.png"
+      "icon": "build/icon.png",
+      "artifactName": "TapCount-${version}-mac.${ext}"
     },
     "linux": {
       "target": ["AppImage", "deb"],
       "category": "Utility",
-      "icon": "build/icon.png"
+      "icon": "build/icon.png",
+      "maintainer": "Dewan Mahmud <221415561+DewanTechUS@users.noreply.github.com>",
+      "artifactName": "TapCount-${version}-linux-${arch}.${ext}"
     }
   }
 }

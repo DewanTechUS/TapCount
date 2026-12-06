@@ -91,7 +91,7 @@ Other ways to run it:
 
 ```bash
 npm run desktop   # opens TapCount as a desktop app window
-npm test          # runs the 23 automatic checks in a headless browser
+npm test          # runs the 24 automatic checks in a headless browser
 ```
 
 ---

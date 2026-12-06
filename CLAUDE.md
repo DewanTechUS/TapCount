@@ -31,8 +31,12 @@ and Windows/macOS/Linux (Electron).
 - Version lives in 6 places; see `docs/RELEASING.md` step 1.
 - App ID is `com.dewantech.tapcount` (capacitor.config.json + package.json build.appId). Do not change it.
 
+## Developer (public, OK to show)
+- Dewan Mahmud, Full-Stack Software Engineer: https://dewanmahmud.com, GitHub @DewanTechUS.
+  Credited in the app (Settings → About), README, LICENSE, package.json author.
+
 ## Privacy rules (owner's explicit request)
-- **Never put personal information in tracked files** (real name, personal email, passwords,
+- **Never put private information in tracked files** (personal email, passwords,
   keystore paths, account logins). The repo is public.
 - Personal info lives in `PRIVATE-NOTES.md` (git-ignored, local only). Template: `PRIVATE-NOTES.example.md`.
 - Commits must use the GitHub noreply email `221415561+DewanTechUS@users.noreply.github.com`

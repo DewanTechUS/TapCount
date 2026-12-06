@@ -15,4 +15,5 @@ TapCount does not collect, store, or share any personal data.
 
 Children: the app collects no information from anyone, including children.
 
-Questions: open an issue on the project's GitHub page.
+Developer: Dewan Mahmud, https://dewanmahmud.com
+Questions: open an issue at https://github.com/DewanTechUS/TapCount/issues

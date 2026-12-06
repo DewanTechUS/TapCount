@@ -15,6 +15,7 @@ _Last updated: December 6, 2026 · Current version: **1.0.0**_
 | Live website | https://dewantechus.github.io/TapCount/ |
 | Automatic builds | https://github.com/DewanTechUS/TapCount/actions |
 | Desktop downloads | https://github.com/DewanTechUS/TapCount/releases |
+| Developer | Dewan Mahmud, Full-Stack Software Engineer, https://dewanmahmud.com |
 | GitHub account | DewanTechUS |
 | Private info (emails, passwords, keystores) | `PRIVATE-NOTES.md`, on your own computer only, never on GitHub |
 
@@ -31,7 +32,7 @@ _Last updated: December 6, 2026 · Current version: **1.0.0**_
 - [x] Desktop wrapper (Electron); Windows build tested
 - [x] Android and iOS projects generated (Capacitor), icons and splash screens generated
 - [x] Privacy policy (`PRIVACY.md`), MIT license
-- [x] Automatic tests (`npm test`, 23 checks), also run on GitHub for every push
+- [x] Automatic tests (`npm test`, 24 checks), also run on GitHub for every push
 - [x] GitHub Actions: auto-deploy website; build desktop installers on version tags
 - [x] Code pushed to GitHub (first push: Dec 6, 2026)
 - [x] Website live on GitHub Pages: https://dewantechus.github.io/TapCount/

@@ -45,9 +45,9 @@ git push origin v1.0.1
 ```
 
 GitHub builds all three (about 10 minutes) and attaches them to a new **Release**:
-- Windows: `TapCount Setup 1.0.1.exe` (installer) and `TapCount 1.0.1.exe` (portable)
-- macOS: `TapCount-1.0.1.dmg`
-- Linux: `TapCount-1.0.1.AppImage`, `.deb`
+- Windows: `TapCount-Setup-1.0.1.exe` (installer) and `TapCount-Portable-1.0.1.exe` (no install)
+- macOS: `TapCount-1.0.1-mac.dmg` (universal: Apple chip + Intel)
+- Linux: `TapCount-1.0.1-linux-x86_64.AppImage`, `TapCount-1.0.1-linux-amd64.deb`
 
 Build locally instead: `npm run build:win` / `build:mac` (on a Mac) / `build:linux` → `dist/`.
 

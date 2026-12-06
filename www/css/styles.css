@@ -520,6 +520,16 @@ kbd {
   color: var(--muted);
 }
 
+.about p { margin: 4px 0; }
+
+.about a {
+  color: var(--accent);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.about a:hover { text-decoration: underline; }
+
 /* Confirm dialog */
 .dialog {
   width: min(360px, 100%);
