@@ -42,6 +42,8 @@ _Last updated: December 6, 2026 · Current version: **1.0.0**_
 - [x] Android project builds on GitHub (test APK available as a workflow artifact)
 - [x] iOS project compiles on GitHub
 - [x] Full all-platform check green on Dec 6, 2026 (Windows, macOS, Linux, Android, iOS)
+- [x] **Desktop release v1.0.0 published** (Dec 6, 2026): Windows installer + portable,
+      macOS universal DMG, Linux AppImage + .deb: https://github.com/DewanTechUS/TapCount/releases/tag/v1.0.0
 - [x] App ID `com.dewantech.tapcount`; icons and splash screens for every platform
 
 **Quality & docs**
