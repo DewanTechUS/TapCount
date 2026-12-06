@@ -1,16 +1,18 @@
 /**
  * app.js — The main controller. Connects the screen to the helper modules:
  *
- *   AppStorage      (storage.js)    remembers count + settings
+ *   AppStorage      (storage.js)    remembers count, settings and history
  *   ThemeManager    (themes.js)     the 10 themes
  *   SoundLibrary    (sounds.js)     the 50 tap sounds
  *   HapticFeedback  (haptics.js)    vibration
  *   KeyBinding      (keybinding.js) the keyboard / input-device tap key
+ *   CountHistory    (history.js)    saved counts, backup and restore
  *
  * Sections below:
- *   1. Setup        2. Counting       3. Drawing the screen
- *   4. Settings     5. Tap key        6. Panels & dialogs
- *   7. Input events 8. Platform extras (Android back button, offline mode)
+ *   1. Setup          2. Counting        3. Drawing the screen
+ *   4. History        5. Settings        6. Tap key
+ *   7. Panels, dialog & toast            8. Input events
+ *   9. Platform extras (Android back button, offline mode)
  */
 (() => {
   'use strict';
@@ -19,34 +21,55 @@
 
   /** Every element the app talks to, looked up once. */
   const el = {
-    tapArea:          document.getElementById('tapArea'),
-    countValue:       document.getElementById('countValue'),
-    countLabel:       document.getElementById('countLabel'),
-    hintKey:          document.getElementById('hintKey'),
-    undoButton:       document.getElementById('undoButton'),
-    resetButton:      document.getElementById('resetButton'),
-    soundToggle:      document.getElementById('soundToggle'),
-    vibrationToggle:  document.getElementById('vibrationToggle'),
-    settingsButton:   document.getElementById('settingsButton'),
+    // Main screen
+    tapArea:            document.getElementById('tapArea'),
+    tapButton:          document.getElementById('tapButton'),
+    countValue:         document.getElementById('countValue'),
+    countLabel:         document.getElementById('countLabel'),
+    hintKey:            document.getElementById('hintKey'),
+    undoButton:         document.getElementById('undoButton'),
+    saveButton:         document.getElementById('saveButton'),
+    resetButton:        document.getElementById('resetButton'),
+    soundToggle:        document.getElementById('soundToggle'),
+    vibrationToggle:    document.getElementById('vibrationToggle'),
+    historyButton:      document.getElementById('historyButton'),
+    settingsButton:     document.getElementById('settingsButton'),
 
-    settingsOverlay:  document.getElementById('settingsOverlay'),
-    closeSettings:    document.getElementById('closeSettings'),
-    soundSwitch:      document.getElementById('soundSwitch'),
-    volumeSlider:     document.getElementById('volumeSlider'),
-    vibrationSwitch:  document.getElementById('vibrationSwitch'),
-    vibrationNote:    document.getElementById('vibrationNote'),
-    soundList:        document.getElementById('soundList'),
-    currentSoundName: document.getElementById('currentSoundName'),
-    themeGrid:        document.getElementById('themeGrid'),
-    keyButton:        document.getElementById('keyButton'),
-    keyLabel:         document.getElementById('keyLabel'),
-    keyResetButton:   document.getElementById('keyResetButton'),
-    appVersion:       document.getElementById('appVersion'),
+    // History panel
+    historyOverlay:     document.getElementById('historyOverlay'),
+    closeHistory:       document.getElementById('closeHistory'),
+    historySummary:     document.getElementById('historySummary'),
+    historyList:        document.getElementById('historyList'),
+    historyEmpty:       document.getElementById('historyEmpty'),
+    clearHistoryButton: document.getElementById('clearHistoryButton'),
+    backupButton:       document.getElementById('backupButton'),
+    restoreButton:      document.getElementById('restoreButton'),
+    restoreInput:       document.getElementById('restoreInput'),
+    csvButton:          document.getElementById('csvButton'),
 
-    confirmOverlay:   document.getElementById('confirmOverlay'),
-    confirmCount:     document.getElementById('confirmCount'),
-    confirmCancel:    document.getElementById('confirmCancel'),
-    confirmReset:     document.getElementById('confirmReset'),
+    // Settings panel
+    settingsOverlay:    document.getElementById('settingsOverlay'),
+    closeSettings:      document.getElementById('closeSettings'),
+    soundSwitch:        document.getElementById('soundSwitch'),
+    volumeSlider:       document.getElementById('volumeSlider'),
+    vibrationSwitch:    document.getElementById('vibrationSwitch'),
+    vibrationNote:      document.getElementById('vibrationNote'),
+    soundList:          document.getElementById('soundList'),
+    currentSoundName:   document.getElementById('currentSoundName'),
+    themeGrid:          document.getElementById('themeGrid'),
+    keyButton:          document.getElementById('keyButton'),
+    keyLabel:           document.getElementById('keyLabel'),
+    keyResetButton:     document.getElementById('keyResetButton'),
+    appVersion:         document.getElementById('appVersion'),
+
+    // Dialog + toast
+    dialogOverlay:      document.getElementById('dialogOverlay'),
+    dialog:             document.getElementById('dialog'),
+    dialogTitle:        document.getElementById('dialogTitle'),
+    dialogMessage:      document.getElementById('dialogMessage'),
+    dialogInput:        document.getElementById('dialogInput'),
+    dialogActions:      document.getElementById('dialogActions'),
+    toast:              document.getElementById('toast'),
   };
 
   /** The single source of truth: current count + all settings. */
@@ -55,8 +78,16 @@
   /** True while waiting for the user to press their new tap key. */
   let isCapturingKey = false;
 
-  /** The element that had focus before a panel opened (focus returns there on close). */
-  let focusBeforeOverlay = null;
+  /** Element focused before a panel opened (focus returns there on close). */
+  const focusBeforeOverlay = new Map();
+
+  /** Resolves the open dialog's promise (see showDialog). */
+  let resolveDialog = null;
+
+  /** Which accent color the next ripple uses (cycles 1 → 2 → 3). */
+  let rippleColorIndex = 0;
+
+  let toastTimer = null;
 
   const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
 
@@ -81,7 +112,7 @@
     registerOfflineSupport();
   }
 
-  /** Fixes any saved value that no longer makes sense (e.g. a removed sound). */
+  /** Fixes any saved value that no longer makes sense (e.g. a removed sound or theme). */
   function repairInvalidState() {
     const defaults = AppStorage.DEFAULTS;
     if (!Number.isInteger(state.count) || state.count < 0) state.count = 0;
@@ -135,22 +166,73 @@
     if (state.vibrationOn) HapticFeedback.tap();
   }
 
+  /** Asks for an optional name, then saves the current count to history. */
+  async function saveCurrentCount() {
+    if (state.count === 0) {
+      showToast('Nothing to save yet. Tap to start counting.');
+      return;
+    }
+    const result = await showDialog({
+      title: 'Save to history',
+      message: `Save ${formatTaps(state.count)}?`,
+      input: { placeholder: 'Name (optional), e.g. Push-ups' },
+      buttons: [
+        { label: 'Cancel', value: null },
+        { label: 'Save', value: 'save', style: 'btn-save', primary: true },
+      ],
+    });
+    if (result?.value !== 'save') return;
+
+    CountHistory.add(state.count, result.text);
+    showToast('Saved to history ✓');
+    renderHistory();
+  }
+
+  /** Asks before resetting, and offers to save the count to history first. */
+  async function askToReset() {
+    if (state.count === 0) return;
+    const result = await showDialog({
+      title: 'Reset counter?',
+      message: `Your count of ${state.count.toLocaleString()} will go back to 0.`,
+      input: { placeholder: 'Name for history (optional)' },
+      buttons: [
+        { label: 'Cancel', value: null },
+        { label: 'Reset', value: 'reset', style: 'btn-danger' },
+        { label: 'Save & reset', value: 'save', style: 'btn-save', primary: true },
+      ],
+    });
+    if (!result?.value) return;
+
+    if (result.value === 'save') {
+      CountHistory.add(state.count, result.text);
+      showToast('Saved to history ✓');
+      renderHistory();
+    }
+    resetCount();
+  }
+
+  /** "1 tap" / "1,234 taps" */
+  function formatTaps(count) {
+    return `${count.toLocaleString()} ${count === 1 ? 'tap' : 'taps'}`;
+  }
+
 
   /* ================================================================== */
   /* 3. DRAWING THE SCREEN                                               */
   /* ================================================================== */
 
-  /** Updates the big number, "tap/taps" label and the Undo/Reset buttons. */
+  /** Updates the big number, "tap/taps" label and the bottom buttons. */
   function renderCount() {
     const text = state.count.toLocaleString();
     el.countValue.textContent = text;
     el.countValue.dataset.size = fontSizeForDigits(text.length);
     el.countLabel.textContent = state.count === 1 ? 'tap' : 'taps';
     el.undoButton.disabled = state.count === 0;
+    el.saveButton.disabled = state.count === 0;
     el.resetButton.disabled = state.count === 0;
   }
 
-  /** Big numbers get a smaller font so they always fit on screen. */
+  /** Big numbers get a smaller font so they always fit inside the button. */
   function fontSizeForDigits(length) {
     if (length <= 3) return 'xl';
     if (length <= 5) return 'lg';
@@ -158,18 +240,19 @@
     return 'sm';
   }
 
-  /** A little "bump" on the number and a ripple where you tapped. */
+  /** Presses the 3D button down and draws a colored ripple where you tapped. */
   function animateTap(point) {
     if (prefersReducedMotion.matches) return;
 
-    el.countValue.animate?.(
-      [{ transform: 'scale(1)' }, { transform: 'scale(1.07)' }, { transform: 'scale(1)' }],
-      { duration: 160, easing: 'ease-out' },
+    el.tapButton.animate?.(
+      [{ transform: 'translateY(0)' }, { transform: 'translateY(6px) scale(0.985)' }, { transform: 'translateY(0)' }],
+      { duration: 140, easing: 'ease-out' },
     );
 
     const area = el.tapArea.getBoundingClientRect();
     const ripple = document.createElement('span');
-    ripple.className = 'ripple';
+    rippleColorIndex = (rippleColorIndex % 3) + 1;
+    ripple.className = `ripple ripple-${rippleColorIndex}`;
     ripple.style.left = `${point ? point.x - area.left : area.width / 2}px`;
     ripple.style.top = `${point ? point.y - area.top : area.height / 2}px`;
     el.tapArea.appendChild(ripple);
@@ -225,7 +308,107 @@
 
 
   /* ================================================================== */
-  /* 4. SETTINGS                                                         */
+  /* 4. HISTORY                                                          */
+  /* ================================================================== */
+
+  /** Redraws the history list and its summary line. */
+  function renderHistory() {
+    const entries = CountHistory.list();
+    const { entries: savedCount, taps } = CountHistory.totals();
+
+    el.historySummary.textContent = savedCount
+      ? `${savedCount.toLocaleString()} saved · ${taps.toLocaleString()} taps total`
+      : 'Nothing saved yet';
+    el.historyEmpty.hidden = savedCount > 0;
+    el.clearHistoryButton.hidden = savedCount === 0;
+
+    const fragment = document.createDocumentFragment();
+    for (const entry of entries) fragment.appendChild(createHistoryItem(entry));
+    el.historyList.replaceChildren(fragment);
+  }
+
+  /** One row in the history list: name + date on the left, count + delete on the right. */
+  function createHistoryItem(entry) {
+    const item = document.createElement('li');
+    item.className = 'history-item';
+
+    const info = document.createElement('div');
+    info.className = 'history-info';
+    const name = document.createElement('span');
+    name.className = 'history-name';
+    name.textContent = entry.label || 'Untitled count';  // textContent = safe for imported text
+    const date = document.createElement('span');
+    date.className = 'history-date';
+    date.textContent = new Date(entry.savedAt).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' });
+    info.append(name, date);
+
+    const count = document.createElement('span');
+    count.className = 'history-count';
+    count.textContent = entry.count.toLocaleString();
+
+    const remove = document.createElement('button');
+    remove.type = 'button';
+    remove.className = 'icon-btn icon-btn-small';
+    remove.dataset.deleteId = entry.id;
+    remove.setAttribute('aria-label', `Delete ${entry.label || 'count'} (${entry.count})`);
+    remove.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3" fill="none"/></svg>';
+
+    item.append(info, count, remove);
+    return item;
+  }
+
+  function deleteHistoryEntry(id) {
+    CountHistory.remove(id);
+    renderHistory();
+    showToast('Deleted');
+  }
+
+  async function clearHistory() {
+    const { entries: savedCount } = CountHistory.totals();
+    const result = await showDialog({
+      title: 'Clear all history?',
+      message: `This deletes ${savedCount.toLocaleString()} saved ${savedCount === 1 ? 'count' : 'counts'} from this device. Back up first if you want to keep them.`,
+      buttons: [
+        { label: 'Cancel', value: null },
+        { label: 'Clear all', value: 'clear', style: 'btn-danger', primary: true },
+      ],
+    });
+    if (result?.value !== 'clear') return;
+    CountHistory.clear();
+    renderHistory();
+    showToast('History cleared');
+  }
+
+  /** Back up (JSON) or export (CSV), then tell the user what happened. */
+  async function exportHistory(kind) {
+    if (CountHistory.totals().entries === 0) {
+      showToast('Nothing to back up yet.');
+      return;
+    }
+    try {
+      const outcome = kind === 'csv' ? await CountHistory.exportCsv() : await CountHistory.backup();
+      const messages = { shared: 'Ready, choose where to keep it ✓', saved: 'Saved ✓', downloaded: 'Downloaded ✓' };
+      if (messages[outcome]) showToast(messages[outcome]);
+    } catch (error) {
+      showToast('Could not create the file. Please try again.');
+    }
+  }
+
+  /** Reads the file the user picked and merges it into the history. */
+  async function restoreFromFile(file) {
+    if (!file) return;
+    try {
+      const added = CountHistory.importBackup(await file.text());
+      renderHistory();
+      showToast(added ? `Restored ${added} ${added === 1 ? 'count' : 'counts'} ✓` : 'Everything in that backup is already here.');
+    } catch (error) {
+      showToast(error.message || 'Could not read that file.');
+    }
+  }
+
+
+  /* ================================================================== */
+  /* 5. SETTINGS                                                         */
   /* ================================================================== */
 
   /** Creates the 50 sound buttons, grouped by category. */
@@ -258,7 +441,7 @@
     el.soundList.replaceChildren(fragment);
   }
 
-  /** Creates the 10 theme preview buttons. */
+  /** Creates the 10 theme preview buttons (each shows its three accent colors). */
   function buildThemeGrid() {
     const fragment = document.createDocumentFragment();
 
@@ -270,8 +453,10 @@
       swatch.style.setProperty('--swatch-bg', theme.bg);
       swatch.style.setProperty('--swatch-bg-2', theme.bg2);
       swatch.style.setProperty('--swatch-text', theme.text);
-      swatch.style.setProperty('--swatch-accent', theme.accent);
-      swatch.innerHTML = '<span class="swatch-dot" aria-hidden="true"></span><span class="swatch-name"></span>';
+      swatch.style.setProperty('--swatch-1', theme.accent);
+      swatch.style.setProperty('--swatch-2', theme.accent2);
+      swatch.style.setProperty('--swatch-3', theme.accent3);
+      swatch.innerHTML = '<span class="swatch-dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="swatch-name"></span>';
       swatch.querySelector('.swatch-name').textContent = theme.name;
       fragment.appendChild(swatch);
     }
@@ -316,7 +501,7 @@
 
 
   /* ================================================================== */
-  /* 5. TAP KEY (keyboard / input device)                                */
+  /* 6. TAP KEY (keyboard / input device)                                */
   /* ================================================================== */
 
   /** Waits for the next key press and makes it the new tap key. */
@@ -349,13 +534,13 @@
 
 
   /* ================================================================== */
-  /* 6. PANELS & DIALOGS                                                 */
+  /* 7. PANELS, DIALOG & TOAST                                           */
   /* ================================================================== */
 
   function openOverlay(overlay) {
-    focusBeforeOverlay = document.activeElement;
+    focusBeforeOverlay.set(overlay, document.activeElement);
     overlay.hidden = false;
-    // Focus a safe element (the panel itself, or "Cancel") so a stray Space press changes nothing.
+    // Focus a safe element (the panel itself) so a stray Space press changes nothing.
     overlay.querySelector('[data-autofocus]')?.focus({ preventScroll: true });
   }
 
@@ -363,28 +548,100 @@
     if (overlay.hidden) return;
     if (isCapturingKey) stopKeyCapture();
     overlay.hidden = true;
-    focusBeforeOverlay?.focus?.({ preventScroll: true });
+    if (overlay === el.dialogOverlay) finishDialog(null);
+    focusBeforeOverlay.get(overlay)?.focus?.({ preventScroll: true });
+  }
+
+  /** Overlays from top-most to bottom-most. */
+  function overlaysTopFirst() {
+    return [el.dialogOverlay, el.historyOverlay, el.settingsOverlay];
   }
 
   function isAnyOverlayOpen() {
-    return !el.settingsOverlay.hidden || !el.confirmOverlay.hidden;
+    return overlaysTopFirst().some((overlay) => !overlay.hidden);
   }
 
-  /** Closes whichever panel is on top (confirm dialog first, then settings). */
+  /** Closes whichever panel is on top (dialog first, then history/settings). */
   function closeTopOverlay() {
-    if (!el.confirmOverlay.hidden) closeOverlay(el.confirmOverlay);
-    else if (!el.settingsOverlay.hidden) closeOverlay(el.settingsOverlay);
+    const top = overlaysTopFirst().find((overlay) => !overlay.hidden);
+    if (top) closeOverlay(top);
   }
 
-  function askToReset() {
-    if (state.count === 0) return;
-    el.confirmCount.textContent = state.count.toLocaleString();
-    openOverlay(el.confirmOverlay);
+  function openHistory() {
+    renderHistory();
+    openOverlay(el.historyOverlay);
+  }
+
+  /**
+   * Shows the shared dialog and waits for the user's choice.
+   * @param {object} options
+   *   title, message  — text to show
+   *   input           — optional { placeholder } to ask for a short name
+   *   buttons         — [{ label, value, style?, primary? }] (primary = what Enter does)
+   * @returns {Promise<{value:any, text:string}|null>} null if cancelled
+   */
+  function showDialog({ title, message, input, buttons }) {
+    if (resolveDialog) finishDialog(null); // only one dialog at a time
+
+    el.dialogTitle.textContent = title;
+    el.dialogMessage.textContent = message;
+    el.dialogInput.hidden = !input;
+    el.dialogInput.value = '';
+    el.dialogInput.placeholder = input?.placeholder || '';
+
+    el.dialogActions.replaceChildren(...buttons.map((button) => {
+      const element = document.createElement('button');
+      element.type = button.primary ? 'submit' : 'button';
+      element.className = `btn ${button.style || ''}`.trim();
+      element.textContent = button.label;
+      element.addEventListener('click', (event) => {
+        event.preventDefault();
+        closeDialogWith(button.value);
+      });
+      return element;
+    }));
+
+    const primary = buttons.find((button) => button.primary);
+    el.dialog.onsubmit = (event) => {
+      event.preventDefault();
+      closeDialogWith(primary ? primary.value : null);
+    };
+
+    return new Promise((resolve) => {
+      resolveDialog = resolve;
+      focusBeforeOverlay.set(el.dialogOverlay, document.activeElement);
+      el.dialogOverlay.hidden = false;
+      // With a name field, focus it; otherwise focus the safe first button ("Cancel").
+      (input ? el.dialogInput : el.dialogActions.querySelector('button'))?.focus({ preventScroll: true });
+    });
+  }
+
+  function closeDialogWith(value) {
+    const text = el.dialogInput.value;
+    finishDialog(value === null ? null : { value, text });
+    closeOverlay(el.dialogOverlay);
+  }
+
+  function finishDialog(result) {
+    const resolve = resolveDialog;
+    resolveDialog = null;
+    resolve?.(result);
+  }
+
+  /** Shows a short message at the bottom of the screen for ~2.5 seconds. */
+  function showToast(message) {
+    el.toast.textContent = message;
+    el.toast.hidden = false;
+    el.toast.classList.remove('is-visible');
+    void el.toast.offsetWidth; // restart the CSS animation
+    el.toast.classList.add('is-visible');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => { el.toast.hidden = true; }, 2600);
   }
 
 
   /* ================================================================== */
-  /* 7. INPUT EVENTS                                                     */
+  /* 8. INPUT EVENTS                                                     */
   /* ================================================================== */
 
   function bindEvents() {
@@ -402,12 +659,29 @@
 
     // Bottom bar + top bar
     el.undoButton.addEventListener('click', undoTap);
+    el.saveButton.addEventListener('click', saveCurrentCount);
     el.resetButton.addEventListener('click', askToReset);
     el.soundToggle.addEventListener('click', () => setSoundOn(!state.soundOn));
     el.vibrationToggle.addEventListener('click', () => setVibrationOn(!state.vibrationOn));
+    el.historyButton.addEventListener('click', openHistory);
     el.settingsButton.addEventListener('click', () => openOverlay(el.settingsOverlay));
 
-    // Settings sheet
+    // History panel
+    el.closeHistory.addEventListener('click', () => closeOverlay(el.historyOverlay));
+    el.historyList.addEventListener('click', (event) => {
+      const button = event.target.closest('[data-delete-id]');
+      if (button) deleteHistoryEntry(button.dataset.deleteId);
+    });
+    el.clearHistoryButton.addEventListener('click', clearHistory);
+    el.backupButton.addEventListener('click', () => exportHistory('json'));
+    el.csvButton.addEventListener('click', () => exportHistory('csv'));
+    el.restoreButton.addEventListener('click', () => el.restoreInput.click());
+    el.restoreInput.addEventListener('change', async () => {
+      await restoreFromFile(el.restoreInput.files[0]);
+      el.restoreInput.value = ''; // allow picking the same file again
+    });
+
+    // Settings panel
     el.closeSettings.addEventListener('click', () => closeOverlay(el.settingsOverlay));
     el.soundSwitch.addEventListener('change', () => setSoundOn(el.soundSwitch.checked));
     el.vibrationSwitch.addEventListener('change', () => setVibrationOn(el.vibrationSwitch.checked));
@@ -424,15 +698,8 @@
     el.keyButton.addEventListener('click', () => (isCapturingKey ? stopKeyCapture() : startKeyCapture()));
     el.keyResetButton.addEventListener('click', resetTapKey);
 
-    // Reset confirmation
-    el.confirmCancel.addEventListener('click', () => closeOverlay(el.confirmOverlay));
-    el.confirmReset.addEventListener('click', () => {
-      resetCount();
-      closeOverlay(el.confirmOverlay);
-    });
-
     // Clicking the dark backdrop closes a panel
-    for (const overlay of [el.settingsOverlay, el.confirmOverlay]) {
+    for (const overlay of overlaysTopFirst()) {
       overlay.addEventListener('click', (event) => {
         if (event.target === overlay) closeOverlay(overlay);
       });
@@ -462,7 +729,7 @@
       return;
     }
 
-    if (isAnyOverlayOpen()) return; // let panels use the keyboard normally
+    if (isAnyOverlayOpen()) return; // let panels and the name field use the keyboard normally
 
     if (KeyBinding.matches(event, state.tapKey)) {
       // Leave shortcuts like Ctrl+R / Cmd+Q alone (unless the tap key IS a modifier).
@@ -487,7 +754,7 @@
 
 
   /* ================================================================== */
-  /* 8. PLATFORM EXTRAS                                                  */
+  /* 9. PLATFORM EXTRAS                                                  */
   /* ================================================================== */
 
   /** Android hardware back button: close a panel first, otherwise exit the app. */

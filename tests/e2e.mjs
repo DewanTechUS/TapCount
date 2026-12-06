@@ -102,16 +102,26 @@ async function connectToPage() {
 
   /** Presses and releases a key (code like "Space", key like " ", keyCode like 32). */
   const pressKey = async (code, key, keyCode) => {
-    await send('Input.dispatchKeyEvent', { type: 'keyDown', code, key, windowsVirtualKeyCode: keyCode });
+    // Enter must carry its character ("\r") or the browser won't submit forms.
+    const text = key === 'Enter' ? '\r' : undefined;
+    await send('Input.dispatchKeyEvent', { type: 'keyDown', code, key, windowsVirtualKeyCode: keyCode, text });
     await send('Input.dispatchKeyEvent', { type: 'keyUp', code, key, windowsVirtualKeyCode: keyCode });
   };
 
+  /** Types text into the focused field, like a keyboard would. */
+  const typeText = (text) => send('Input.insertText', { text });
+
   /** Scrolls an element into view and clicks its center with the mouse. */
   const click = async (selector) => {
-    await evaluate(`document.querySelector('${selector}').scrollIntoView({ block: 'center' })`);
-    await wait(50);
+    const found = await evaluate(`(() => {
+      const element = document.querySelector(${JSON.stringify(selector)});
+      if (element) element.scrollIntoView({ block: 'center' });
+      return Boolean(element);
+    })()`);
+    if (!found) throw new Error(`Could not find element to click: ${selector}`);
+    await wait(300); // let panels finish their slide-in animation before measuring
     const [x, y] = await evaluate(`(() => {
-      const r = document.querySelector('${selector}').getBoundingClientRect();
+      const r = document.querySelector(${JSON.stringify(selector)}).getBoundingClientRect();
       return [r.x + r.width / 2, r.y + r.height / 2];
     })()`);
     await send('Input.dispatchMouseEvent', { type: 'mousePressed', x, y, button: 'left', clickCount: 1 });
@@ -131,15 +141,15 @@ async function connectToPage() {
 
   await send('Runtime.enable');
   await send('Page.enable');
-  return { send, evaluate, pressKey, click, setViewport, reload, screenshot, pageErrors, close: () => socket.close() };
+  return { send, evaluate, pressKey, typeText, click, setViewport, reload, screenshot, pageErrors, close: () => socket.close() };
 }
 
 /* ------------------------------------------------------------------ */
 /* The checks                                                          */
 /* ------------------------------------------------------------------ */
 
-async function runChecks(page) {
-  const results = [];
+async function runChecks(page, results) {
+
   const check = (name, passed, detail = '') => results.push({ name, passed, detail });
 
   const count = () => page.evaluate(`document.getElementById('countValue').textContent`);
@@ -194,9 +204,11 @@ async function runChecks(page) {
   await page.click('[data-sound-id="bell-chime"]');
   check('sound can be selected', (await page.evaluate(`document.getElementById('currentSoundName').textContent`)) === 'Bells · Chime');
 
-  await page.click('[data-theme-id="ocean"]');
-  check('theme can be selected', (await accentColor()) === '#38bdf8');
+  await page.click('[data-theme-id="lagoon"]');
+  check('theme can be selected', (await accentColor()) === '#3ee0b0');
   await page.screenshot('3-settings.png');
+  await page.evaluate(`document.querySelector('#settingsOverlay .sheet-body').scrollTop = 99999`);
+  await page.screenshot('3b-settings-bottom.png');
 
   await page.pressKey('Escape', 'Escape', 27);
   check('Escape closes settings', await page.evaluate(`document.getElementById('settingsOverlay').hidden`));
@@ -209,26 +221,93 @@ async function runChecks(page) {
   // --- Remembering ---
   await page.reload();
   check('count is remembered after reload', (await count()) === '5');
-  check('theme is remembered after reload', (await accentColor()) === '#38bdf8');
+  check('theme is remembered after reload', (await accentColor()) === '#3ee0b0');
 
-  // --- Reset ---
+  // --- History: save with a name ---
+  await page.click('#saveButton');
+  check('save asks for a name', await page.evaluate(`!document.getElementById('dialogOverlay').hidden && !document.getElementById('dialogInput').hidden`));
+  await page.pressKey('KeyK', 'k', 75);
+  check('typing a name does not count taps', (await count()) === '5');
+  await page.evaluate(`document.getElementById('dialogInput').value = ''`);
+  await page.typeText('Push-ups');
+  await page.screenshot('4-save-dialog.png');
+  await page.pressKey('Enter', 'Enter', 13);
+  await wait(100);
+  const firstEntry = await page.evaluate(`JSON.stringify(CountHistory.list()[0] || null)`);
+  check('Enter saves the count with its name', /"count":5/.test(firstEntry) && /"label":"Push-ups"/.test(firstEntry), firstEntry);
+  check('count is unchanged after saving', (await count()) === '5');
+
+  // --- Reset: "Save & reset" also saves to history ---
+  await page.click('#tapArea');
+  await page.click('#tapArea');
   await page.click('#resetButton');
-  await page.screenshot('4-confirm-reset.png');
-  await page.click('#confirmReset');
+  await page.screenshot('5-reset-dialog.png');
+  await page.click('#dialogActions .btn-save');
   check('reset returns to 0', (await count()) === '0');
+  check('"Save & reset" adds a history entry', (await page.evaluate('CountHistory.totals().entries')) === 2);
+
+  // --- Plain reset does not save ---
+  await page.click('#tapArea');
+  await page.click('#resetButton');
+  await page.click('#dialogActions .btn-danger');
+  check('plain Reset does not save', (await count()) === '0' && (await page.evaluate('CountHistory.totals().entries')) === 2);
+
+  // --- History panel ---
+  await page.click('#historyButton');
+  check('history panel opens', await page.evaluate(`!document.getElementById('historyOverlay').hidden`));
+  check('history lists 2 entries', (await page.evaluate(`document.querySelectorAll('.history-item').length`)) === 2);
+  check('history shows total taps', /12 taps total/.test(await page.evaluate(`document.getElementById('historySummary').textContent`)));
+  await page.screenshot('6-history.png');
+
+  // --- Backup file content + restore (tested directly; the save window itself is the OS's job) ---
+  const backupOk = await page.evaluate(`(() => {
+    const data = JSON.parse(CountHistory.toBackupJson());
+    return data.app === 'TapCount' && data.format === 1 && data.entries.length === 2;
+  })()`);
+  check('backup file contains all entries', backupOk);
+  const csv = await page.evaluate('CountHistory.toCsv()');
+  check('CSV export has header + 2 rows', csv.split('\r\n').length === 3 && csv.startsWith('Date,Time,Name,Count'));
+
+  const backupText = await page.evaluate('CountHistory.toBackupJson()');
+  await page.click('.history-item [data-delete-id]');
+  check('an entry can be deleted', (await page.evaluate('CountHistory.totals().entries')) === 1);
+  const restored = await page.evaluate(`CountHistory.importBackup(${JSON.stringify(backupText)})`);
+  check('restore brings back missing entries only', restored === 1 && (await page.evaluate('CountHistory.totals().entries')) === 2);
+  const badFile = await page.evaluate(`(() => { try { CountHistory.importBackup('not json'); return 'accepted'; } catch (e) { return 'rejected'; } })()`);
+  check('restore rejects files that are not backups', badFile === 'rejected');
+
+  await page.click('#clearHistoryButton');
+  await page.click('#dialogActions .btn-danger');
+  check('clear all empties the history', (await page.evaluate('CountHistory.totals().entries')) === 0);
+  await page.pressKey('Escape', 'Escape', 27);
+  check('Escape closes history', await page.evaluate(`document.getElementById('historyOverlay').hidden`));
 
   // --- Big numbers ---
-  await saveState({ count: 12345678, themeId: 'daylight' });
+  await saveState({ count: 12345678, themeId: 'sunrise' });
   await page.reload();
-  const fits = await page.evaluate(`document.getElementById('countValue').getBoundingClientRect().width <= innerWidth`);
-  check('12,345,678 fits on a phone screen', fits);
-  await page.screenshot('5-big-number.png');
+  const fits = await page.evaluate(`(() => {
+    const number = document.getElementById('countValue').getBoundingClientRect();
+    const button = document.getElementById('tapButton').getBoundingClientRect();
+    return number.width <= button.width;
+  })()`);
+  check('12,345,678 fits inside the tap button', fits);
+  await page.screenshot('7-big-number-sunrise.png');
 
   // --- Desktop size ---
   await page.setViewport(1280, 800);
-  await saveState({ count: 42, themeId: 'neon' });
+  await saveState({ count: 42, themeId: 'orchard' });
   await page.reload();
-  await page.screenshot('6-desktop.png');
+  await page.screenshot('8-desktop.png');
+
+  // --- Narrow phone (320px): all top-bar buttons fit ---
+  await page.setViewport(320, 640);
+  await page.reload();
+  const barsFit = await page.evaluate(`['.topbar', '.bottombar'].every((selector) => {
+    const bar = document.querySelector(selector);
+    return bar.scrollWidth <= bar.clientWidth && bar.getBoundingClientRect().right <= innerWidth;
+  })`);
+  check('top and bottom bars fit on a 320px phone', barsFit);
+  await page.screenshot('9-small-phone.png');
 
   // --- Sound engine ---
   const soundResult = await page.evaluate(`(() => {
@@ -262,10 +341,16 @@ async function main() {
   ]);
 
   let failed = 0;
+  const results = [];
   try {
     await retry(() => fetch(APP_URL));
     const page = await connectToPage();
-    const results = await runChecks(page);
+    try {
+      await runChecks(page, results);
+    } catch (error) {
+      // A step crashed: record it as a failure, but still print every check that ran.
+      results.push({ name: 'test run finished without crashing', passed: false, detail: error.message });
+    }
     page.close();
 
     for (const { name, passed, detail } of results) {

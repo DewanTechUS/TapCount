@@ -2,7 +2,7 @@
   "name": "tapcount",
   "productName": "TapCount",
   "version": "1.0.0",
-  "description": "A simple, fast tap counter with sounds, vibration and themes.",
+  "description": "A simple, fast tap counter with sounds, vibration, themes and history.",
   "main": "electron/main.js",
   "private": true,
   "license": "MIT",
@@ -20,7 +20,7 @@
     "build:win": "electron-builder --win",
     "build:mac": "electron-builder --mac",
     "build:linux": "electron-builder --linux",
-    "mobile:icons": "capacitor-assets generate --android --ios --iconBackgroundColor \"#5b5bf0\" --iconBackgroundColorDark \"#5b5bf0\" --splashBackgroundColor \"#0f1115\" --splashBackgroundColorDark \"#0f1115\"",
+    "mobile:icons": "capacitor-assets generate --android --ios --iconBackgroundColor \"#1f7a4a\" --iconBackgroundColorDark \"#1f7a4a\" --splashBackgroundColor \"#10241a\" --splashBackgroundColorDark \"#10241a\"",
     "android": "cap sync android && cap open android",
     "ios": "cap sync ios && cap open ios"
   },
@@ -28,8 +28,10 @@
     "@capacitor/android": "^9.1.0",
     "@capacitor/app": "^9.0.2",
     "@capacitor/core": "^9.1.0",
+    "@capacitor/filesystem": "^9.0.0",
     "@capacitor/haptics": "^9.0.0",
     "@capacitor/ios": "^9.1.0",
+    "@capacitor/share": "^9.0.2",
     "@capacitor/status-bar": "^9.0.2"
   },
   "devDependencies": {
@@ -55,7 +57,10 @@
       "!node_modules/**/*"
     ],
     "win": {
-      "target": ["nsis", "portable"],
+      "target": [
+        "nsis",
+        "portable"
+      ],
       "icon": "build/icon.png"
     },
     "nsis": {
@@ -68,13 +73,23 @@
       "artifactName": "TapCount-Portable-${version}.${ext}"
     },
     "mac": {
-      "target": [{ "target": "dmg", "arch": ["universal"] }],
+      "target": [
+        {
+          "target": "dmg",
+          "arch": [
+            "universal"
+          ]
+        }
+      ],
       "category": "public.app-category.utilities",
       "icon": "build/icon.png",
       "artifactName": "TapCount-${version}-mac.${ext}"
     },
     "linux": {
-      "target": ["AppImage", "deb"],
+      "target": [
+        "AppImage",
+        "deb"
+      ],
       "category": "Utility",
       "icon": "build/icon.png",
       "maintainer": "Dewan Mahmud <221415561+DewanTechUS@users.noreply.github.com>",

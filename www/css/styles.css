@@ -1,35 +1,56 @@
 /* =====================================================================
    TapCount styles
-   Colors come from CSS variables set by themes.js — never hard-code
-   colors below, use the variables so all 10 themes keep working.
+   Colors come from CSS variables set by themes.js. Never hard-code
+   colors below; use the variables so all 10 themes keep working.
+
+   Contents:
+     1. Font & variables      2. Base               3. Layout
+     4. 3D buttons            5. Tap button & count 6. Panels (sheets)
+     7. Settings controls     8. History            9. Dialog & toast
+    10. Animations & responsive tweaks
    ===================================================================== */
 
-:root {
-  /* Theme colors (defaults = Midnight; themes.js overwrites these) */
-  --bg: #0f1115;
-  --bg-2: #1c2030;
-  --sheet: #171a22;
-  --text: #f4f5f7;
-  --muted: #8b90a0;
-  --accent: #7c8cff;
-  --accent-text: #0f1115;
+/* ---------- 1. Font & variables ---------- */
 
-  /* Derived colors — automatically follow the theme */
-  --surface: color-mix(in srgb, var(--text) 7%, transparent);
-  --surface-strong: color-mix(in srgb, var(--text) 12%, transparent);
-  --line: color-mix(in srgb, var(--text) 12%, transparent);
-  --danger: #e5484d;
+/* Nunito: a friendly rounded font, bundled so it works offline (SIL Open Font License, see fonts/OFL.txt). */
+@font-face {
+  font-family: "Nunito";
+  font-style: normal;
+  font-weight: 500 900;
+  font-display: swap;
+  src: url("../fonts/nunito-latin.woff2") format("woff2");
+}
+
+:root {
+  /* Theme colors (defaults = Orchard; themes.js overwrites these) */
+  --bg: #10241a;
+  --bg-2: #21503a;
+  --sheet: #16301f;
+  --text: #fdf6e3;
+  --muted: #a9c2a6;
+  --accent: #ffc83d;   /* main: yellow-ish */
+  --accent-2: #ff5d4e; /* second: red-ish   */
+  --accent-3: #5fd38d; /* third: green-ish  */
+  --accent-text: #2a1e00;
+
+  /* Derived colors: automatically follow the theme */
+  --surface: color-mix(in srgb, var(--text) 8%, transparent);
+  --surface-strong: color-mix(in srgb, var(--text) 14%, transparent);
+  --line: color-mix(in srgb, var(--text) 14%, transparent);
+  --on-color: #1d1406;  /* dark text used on colored (red/green/yellow) buttons */
+
+  /* 3D button recipe: each button sets --face; edge and highlight are derived */
+  --face: color-mix(in srgb, var(--text) 14%, var(--bg));
 
   /* Layout */
-  --radius: 16px;
   --safe-top: env(safe-area-inset-top, 0px);
   --safe-bottom: env(safe-area-inset-bottom, 0px);
   --safe-left: env(safe-area-inset-left, 0px);
   --safe-right: env(safe-area-inset-right, 0px);
-  --font: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --font: "Nunito", ui-rounded, "SF Pro Rounded", system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
 }
 
-/* ---------- Base ---------- */
+/* ---------- 2. Base ---------- */
 
 *,
 *::before,
@@ -47,6 +68,7 @@ body {
   background: var(--bg);
   color: var(--text);
   font-family: var(--font);
+  font-weight: 600;
   -webkit-font-smoothing: antialiased;
 }
 
@@ -63,13 +85,13 @@ button {
 }
 
 button:disabled {
-  opacity: 0.35;
+  opacity: 0.4;
   cursor: default;
 }
 
 :focus-visible {
-  outline: 2px solid var(--accent);
-  outline-offset: 2px;
+  outline: 3px solid var(--accent);
+  outline-offset: 3px;
 }
 
 [hidden] {
@@ -81,7 +103,7 @@ svg {
   height: 22px;
   fill: currentColor;
   stroke: currentColor;
-  stroke-width: 1.8;
+  stroke-width: 2;
   stroke-linecap: round;
   stroke-linejoin: round;
 }
@@ -89,15 +111,15 @@ svg {
 kbd {
   font-family: inherit;
   font-size: 0.85em;
-  font-weight: 600;
+  font-weight: 800;
   padding: 2px 8px;
-  border-radius: 6px;
+  border-radius: 7px;
   background: var(--surface-strong);
   border: 1px solid var(--line);
-  border-bottom-width: 2px;
+  border-bottom-width: 3px;
 }
 
-/* ---------- App layout: top bar / tap area / bottom bar ---------- */
+/* ---------- 3. Layout: top bar / tap area / bottom bar ---------- */
 
 .app {
   height: 100vh;
@@ -105,14 +127,18 @@ kbd {
   display: grid;
   grid-template-rows: auto 1fr auto;
   padding: var(--safe-top) var(--safe-right) var(--safe-bottom) var(--safe-left);
-  background: radial-gradient(120% 70% at 50% 45%, var(--bg-2) 0%, var(--bg) 70%);
-  transition: background-color 0.3s;
+  /* Warm background: two soft color glows (red + green) over the main gradient */
+  background:
+    radial-gradient(45% 35% at 8% 6%, color-mix(in srgb, var(--accent-2) 22%, transparent), transparent 70%),
+    radial-gradient(50% 40% at 95% 96%, color-mix(in srgb, var(--accent-3) 20%, transparent), transparent 70%),
+    radial-gradient(120% 75% at 50% 45%, var(--bg-2) 0%, var(--bg) 72%);
 }
 
 .topbar {
   display: flex;
   align-items: center;
   justify-content: space-between;
+  gap: 12px;
   padding: 12px 16px;
 }
 
@@ -120,17 +146,19 @@ kbd {
   display: flex;
   align-items: center;
   gap: 10px;
-  font-weight: 700;
-  font-size: 17px;
+  font-weight: 900;
+  font-size: 19px;
   letter-spacing: -0.01em;
 }
 
+/* Three-color logo dot */
 .brand-dot {
-  width: 12px;
-  height: 12px;
+  width: 16px;
+  height: 16px;
+  flex-shrink: 0;
   border-radius: 50%;
-  background: var(--accent);
-  box-shadow: 0 0 0 4px color-mix(in srgb, var(--accent) 25%, transparent);
+  background: conic-gradient(var(--accent) 0 120deg, var(--accent-2) 0 240deg, var(--accent-3) 0);
+  box-shadow: 0 2px 0 color-mix(in srgb, var(--bg) 60%, black);
 }
 
 .topbar-actions {
@@ -138,7 +166,92 @@ kbd {
   gap: 8px;
 }
 
-/* Round-cornered icon buttons (sound, vibration, settings, close) */
+.bottombar {
+  display: flex;
+  justify-content: center;
+  gap: 10px;
+  padding: 10px 16px 20px;
+}
+
+/* The three bottom buttons share the width equally */
+.bottombar .btn {
+  flex: 1 1 0;
+  min-width: 0;
+  max-width: 150px;
+  padding: 0 10px;
+}
+
+/* ---------- 4. 3D buttons ----------
+   Every button has a "face" color, a darker "edge" underneath (the 3D depth)
+   and a light highlight on top. Pressing pushes the face down onto the edge. */
+
+.btn,
+.icon-btn,
+.chip,
+.key-btn,
+.theme-swatch {
+  --edge: color-mix(in srgb, var(--face) 55%, black);
+  position: relative;
+  border: 1px solid color-mix(in srgb, var(--face) 70%, black);
+  background: linear-gradient(180deg, color-mix(in srgb, var(--face) 82%, white) 0%, var(--face) 55%);
+  box-shadow:
+    0 4px 0 var(--edge),
+    0 8px 18px rgba(0, 0, 0, 0.22),
+    inset 0 1px 0 rgba(255, 255, 255, 0.35);
+  transition: transform 0.08s ease-out, box-shadow 0.08s ease-out, filter 0.15s;
+}
+
+.btn:not(:disabled):hover,
+.icon-btn:hover,
+.chip:hover,
+.key-btn:hover,
+.theme-swatch:hover {
+  filter: brightness(1.07);
+}
+
+.btn:not(:disabled):active,
+.icon-btn:active,
+.chip:active,
+.key-btn:active,
+.theme-swatch:active {
+  transform: translateY(3px);
+  box-shadow:
+    0 1px 0 var(--edge),
+    0 3px 8px rgba(0, 0, 0, 0.2),
+    inset 0 1px 0 rgba(255, 255, 255, 0.3);
+}
+
+/* Big rounded text buttons (Undo, Save, Reset, dialog buttons) */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-width: 96px;
+  height: 50px;
+  padding: 0 20px;
+  border-radius: 16px;
+  font-size: 16px;
+  font-weight: 800;
+}
+
+.btn svg { width: 19px; height: 19px; fill: none; }
+
+.btn-small {
+  height: 42px;
+  min-width: 0;
+  padding: 0 14px;
+  border-radius: 13px;
+  font-size: 14px;
+}
+.btn-small svg { width: 17px; height: 17px; }
+
+/* Colored buttons use the theme's accents */
+.btn-save   { --face: var(--accent-3); color: var(--on-color); }
+.btn-danger { --face: var(--accent-2); color: var(--on-color); }
+.btn-accent { --face: var(--accent);   color: var(--accent-text); }
+
+/* Square icon buttons (top bar, close, delete) */
 .icon-btn {
   width: 44px;
   height: 44px;
@@ -146,14 +259,11 @@ kbd {
   place-items: center;
   padding: 0;
   border-radius: 14px;
-  border: 1px solid var(--line);
-  background: var(--surface);
-  transition: background-color 0.15s, color 0.15s, transform 0.1s;
 }
 
-.icon-btn:hover { background: var(--surface-strong); }
-.icon-btn:active { transform: scale(0.94); }
 .icon-btn svg { width: 20px; height: 20px; }
+.icon-btn-small { width: 36px; height: 36px; border-radius: 11px; }
+.icon-btn-small svg { width: 17px; height: 17px; fill: none; }
 
 /* Toggle buttons show one of two icons */
 .icon-btn .icon-off { display: none; }
@@ -161,9 +271,10 @@ kbd {
 .icon-btn.is-off .icon-on { display: none; }
 .icon-btn.is-off .icon-off { display: block; }
 
-/* ---------- Tap area & counter ---------- */
+/* ---------- 5. Tap area, the big 3D tap button & the count ---------- */
 
 .tap-area {
+  --size: min(70vw, 46vh, 330px);   /* diameter of the big button */
   position: relative;
   overflow: hidden;
   display: grid;
@@ -175,54 +286,91 @@ kbd {
   outline: none;
 }
 
-/* The soft circle behind the number */
+/* Soft colored glow behind the button */
 .tap-area::before {
   content: "";
   position: absolute;
-  width: min(72vw, 52vh, 360px);
+  left: 50%;
+  top: 50%;
+  width: calc(var(--size) * 1.6);
   aspect-ratio: 1;
   border-radius: 50%;
-  background: var(--surface);
-  border: 1px solid var(--line);
-  box-shadow: 0 0 80px color-mix(in srgb, var(--accent) 14%, transparent);
-  transition: transform 0.12s ease-out;
+  transform: translate(-50%, -50%);
+  background: radial-gradient(circle, color-mix(in srgb, var(--accent) 28%, transparent), transparent 62%);
+  pointer-events: none;
 }
 
-.tap-area:active::before { transform: scale(0.97); }
+/* Three-color ring (green → yellow → red) around the button */
+.tap-ring {
+  grid-area: 1 / 1;
+  position: relative;          /* paint above the glow */
+  width: calc(var(--size) * 1.14);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: conic-gradient(from -30deg, var(--accent-3), var(--accent), var(--accent-2), var(--accent-3));
+  opacity: 0.9;
+  -webkit-mask: radial-gradient(closest-side, transparent 86%, #000 87%);
+  mask: radial-gradient(closest-side, transparent 86%, #000 87%);
+  pointer-events: none;
+}
+
+/* The big round button: a glossy dome in the main accent color,
+   sitting on a darker base (the 3D edge). */
+.tap-button {
+  --dome-edge: color-mix(in srgb, var(--accent) 50%, black);
+  grid-area: 1 / 1;
+  position: relative;
+  margin-top: -12px;           /* leaves room for the 12px 3D edge below */
+  width: var(--size);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  color: var(--accent-text);
+  container-type: inline-size;
+  background:
+    radial-gradient(circle at 32% 26%, color-mix(in srgb, var(--accent) 55%, white) 0%, transparent 42%),
+    radial-gradient(circle at 50% 50%, var(--accent) 55%, color-mix(in srgb, var(--accent) 80%, black) 100%);
+  box-shadow:
+    0 12px 0 var(--dome-edge),
+    0 26px 44px rgba(0, 0, 0, 0.35),
+    inset 0 -10px 24px color-mix(in srgb, var(--accent) 70%, black),
+    inset 0 4px 8px rgba(255, 255, 255, 0.45);
+  pointer-events: none;
+}
 
 .counter {
   position: relative;
   text-align: center;
-  pointer-events: none;
+  line-height: 1;
 }
 
 .count {
   display: block;
-  font-weight: 700;
-  line-height: 1;
-  letter-spacing: -0.045em;
+  font-weight: 900;
+  letter-spacing: -0.03em;
   font-variant-numeric: tabular-nums;
-  will-change: transform;
+  text-shadow: 0 2px 0 rgba(255, 255, 255, 0.35);
 }
 
-/* Font size shrinks as the number gets longer (set by app.js) */
-.count[data-size="xl"] { font-size: clamp(84px, min(30vw, 22vh), 190px); }
-.count[data-size="lg"] { font-size: clamp(64px, min(20vw, 16vh), 140px); }
-.count[data-size="md"] { font-size: clamp(48px, min(14vw, 12vh), 104px); }
-.count[data-size="sm"] { font-size: clamp(36px, min(10vw, 9vh), 80px); }
+/* Font size shrinks as the number gets longer (set by app.js). cqi = % of the button width. */
+.count[data-size="xl"] { font-size: 36cqi; }
+.count[data-size="lg"] { font-size: 25cqi; }
+.count[data-size="md"] { font-size: 18cqi; }
+.count[data-size="sm"] { font-size: 13cqi; }
 
 .count-label {
-  margin-top: 10px;
-  font-size: 13px;
-  font-weight: 600;
+  margin-top: 4cqi;
+  font-size: max(12px, 4.4cqi);
+  font-weight: 900;
   letter-spacing: 0.22em;
   text-transform: uppercase;
-  color: var(--muted);
+  opacity: 0.7;
 }
 
 .tap-hint {
   position: absolute;
-  bottom: 14px;
+  bottom: 12px;
   margin: 0;
   font-size: 13px;
   color: var(--muted);
@@ -235,60 +383,22 @@ kbd {
   .hint-key { display: inline; }
 }
 
-/* Ripple that grows from where you tapped */
+/* Ripple that grows from where you tapped; color cycles through the 3 accents */
 .ripple {
   position: absolute;
   width: 24px;
   height: 24px;
   margin: -12px 0 0 -12px;
   border-radius: 50%;
-  background: var(--accent);
-  opacity: 0.3;
+  opacity: 0.35;
   pointer-events: none;
   animation: ripple 0.6s ease-out forwards;
 }
+.ripple-1 { background: var(--accent); }
+.ripple-2 { background: var(--accent-2); }
+.ripple-3 { background: var(--accent-3); }
 
-@keyframes ripple {
-  to { transform: scale(22); opacity: 0; }
-}
-
-/* ---------- Bottom bar ---------- */
-
-.bottombar {
-  display: flex;
-  justify-content: center;
-  gap: 12px;
-  padding: 12px 16px 18px;
-}
-
-.pill-btn {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-  min-width: 120px;
-  height: 48px;
-  padding: 0 22px;
-  border-radius: 999px;
-  border: 1px solid var(--line);
-  background: var(--surface);
-  font-size: 15px;
-  font-weight: 600;
-  transition: background-color 0.15s, transform 0.1s;
-}
-
-.pill-btn svg { width: 18px; height: 18px; fill: none; }
-.pill-btn:not(:disabled):hover { background: var(--surface-strong); }
-.pill-btn:not(:disabled):active { transform: scale(0.96); }
-
-.pill-btn.danger {
-  background: var(--danger);
-  border-color: var(--danger);
-  color: #fff;
-}
-.pill-btn.danger:hover { background: #d63d42; }
-
-/* ---------- Overlays: settings sheet + confirm dialog ---------- */
+/* ---------- 6. Panels (settings + history sheets) ---------- */
 
 .overlay {
   position: fixed;
@@ -303,7 +413,7 @@ kbd {
   animation: fade-in 0.18s ease-out;
 }
 
-.overlay-center { align-items: center; padding: 16px; }
+.overlay-center { z-index: 20; align-items: center; padding: 16px; }
 
 .sheet {
   width: min(560px, 100%);
@@ -314,35 +424,47 @@ kbd {
   background: var(--sheet);
   border: 1px solid var(--line);
   border-bottom: none;
-  border-radius: 24px 24px 0 0;
+  border-radius: 28px 28px 0 0;
   box-shadow: 0 -10px 40px rgba(0, 0, 0, 0.3);
   animation: slide-up 0.24s cubic-bezier(0.2, 0.8, 0.2, 1);
   outline: none;
 }
 
+/* Little three-color strip at the top of each panel */
+.sheet::before {
+  content: "";
+  align-self: center;
+  width: 56px;
+  height: 6px;
+  margin-top: 10px;
+  border-radius: 99px;
+  background: linear-gradient(90deg, var(--accent-3), var(--accent), var(--accent-2));
+}
+
 /* On tablets / desktops the sheet floats in the middle */
 @media (min-width: 700px) and (min-height: 600px) {
   .overlay { align-items: center; }
-  .sheet { border-radius: 24px; border-bottom: 1px solid var(--line); }
+  .sheet { border-radius: 28px; border-bottom: 1px solid var(--line); }
 }
 
 .sheet-header {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 16px 16px 8px 22px;
+  gap: 12px;
+  padding: 10px 18px 8px 22px;
 }
 
-.sheet-header h2 { margin: 0; font-size: 20px; }
+.sheet-header h2 { margin: 0; font-size: 24px; font-weight: 900; }
+.sheet-subtitle { margin: 2px 0 0; font-size: 13px; color: var(--muted); }
 
 .sheet-body {
   overflow-y: auto;
   overscroll-behavior: contain;
   padding: 4px 22px calc(22px + var(--safe-bottom));
-  user-select: none;
 }
 
-.group { padding: 14px 0; border-bottom: 1px solid var(--line); }
+.group { padding: 14px 0; border-bottom: 1px dashed var(--line); }
 .group:last-of-type { border-bottom: none; }
 
 .group h3 {
@@ -351,7 +473,7 @@ kbd {
   gap: 10px;
   margin: 0 0 10px;
   font-size: 12px;
-  font-weight: 700;
+  font-weight: 900;
   letter-spacing: 0.14em;
   text-transform: uppercase;
   color: var(--muted);
@@ -361,7 +483,7 @@ kbd {
   font-size: 12px;
   letter-spacing: 0;
   text-transform: none;
-  font-weight: 600;
+  font-weight: 800;
   color: var(--accent);
 }
 
@@ -370,29 +492,34 @@ kbd {
   align-items: center;
   justify-content: space-between;
   gap: 16px;
-  min-height: 48px;
+  min-height: 50px;
   font-size: 16px;
 }
 
 .row > span { display: flex; flex-direction: column; }
 
 .note {
-  margin-top: 2px;
-  font-size: 12px;
+  margin: 2px 0 0;
+  font-size: 12.5px;
+  font-weight: 600;
+  line-height: 1.45;
   color: var(--muted);
 }
 
-/* iOS-style switch built from a checkbox */
+/* ---------- 7. Settings controls ---------- */
+
+/* Chunky switch built from a checkbox */
 .switch {
   appearance: none;
   -webkit-appearance: none;
   flex-shrink: 0;
   position: relative;
-  width: 50px;
-  height: 30px;
+  width: 54px;
+  height: 32px;
   margin: 0;
   border-radius: 999px;
   background: var(--surface-strong);
+  box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.3);
   cursor: pointer;
   transition: background-color 0.2s;
 }
@@ -402,16 +529,16 @@ kbd {
   position: absolute;
   top: 3px;
   left: 3px;
-  width: 24px;
-  height: 24px;
+  width: 26px;
+  height: 26px;
   border-radius: 50%;
-  background: #fff;
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.3);
+  background: linear-gradient(180deg, #ffffff, #e9e4da);
+  box-shadow: 0 2px 0 rgba(0, 0, 0, 0.25), 0 3px 6px rgba(0, 0, 0, 0.25);
   transition: transform 0.2s;
 }
 
-.switch:checked { background: var(--accent); }
-.switch:checked::after { transform: translateX(20px); }
+.switch:checked { background: var(--accent-3); }
+.switch:checked::after { transform: translateX(22px); }
 
 .slider {
   width: min(220px, 55%);
@@ -420,103 +547,103 @@ kbd {
 }
 
 /* Sound chips */
-.sound-group + .sound-group { margin-top: 12px; }
+.sound-group + .sound-group { margin-top: 14px; }
 
 .sound-group h4 {
   margin: 0 0 8px;
   font-size: 13px;
-  font-weight: 600;
+  font-weight: 800;
   color: var(--muted);
 }
 
-.chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.chips { display: flex; flex-wrap: wrap; gap: 10px 8px; }
 
 .chip {
   height: 36px;
   padding: 0 14px;
-  border-radius: 999px;
-  border: 1px solid var(--line);
-  background: var(--surface);
+  border-radius: 12px;
   font-size: 14px;
-  font-weight: 500;
-  transition: background-color 0.15s, transform 0.1s;
+  font-weight: 700;
 }
 
-.chip:hover { background: var(--surface-strong); }
-.chip:active { transform: scale(0.95); }
 .chip.is-selected {
-  background: var(--accent);
-  border-color: var(--accent);
+  --face: var(--accent);
   color: var(--accent-text);
-  font-weight: 600;
+  font-weight: 900;
 }
 
-/* Theme swatches — each shows its own colors */
+/* Theme swatches: each shows its own background + three accent dots */
 .theme-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(92px, 1fr));
-  gap: 10px;
+  grid-template-columns: repeat(auto-fill, minmax(96px, 1fr));
+  gap: 14px 10px;
 }
 
 .theme-swatch {
-  position: relative;
-  height: 68px;
+  --face: var(--swatch-bg);
+  height: 72px;
   padding: 10px;
   display: flex;
   flex-direction: column;
   justify-content: space-between;
   align-items: flex-start;
-  border-radius: 14px;
-  border: 2px solid var(--line);
-  background: radial-gradient(circle at 70% 30%, var(--swatch-bg-2), var(--swatch-bg));
+  border-radius: 16px;
+  background: radial-gradient(circle at 75% 25%, var(--swatch-bg-2), var(--swatch-bg));
   color: var(--swatch-text);
   text-align: left;
-  transition: transform 0.1s, border-color 0.15s;
 }
 
-.theme-swatch:active { transform: scale(0.96); }
-.theme-swatch.is-selected { border-color: var(--accent); box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent) 30%, transparent); }
+.theme-swatch.is-selected {
+  outline: 3px solid var(--accent);
+  outline-offset: 2px;
+}
 
-.swatch-dot {
+.swatch-dots { display: flex; }
+.swatch-dots i {
   width: 14px;
   height: 14px;
+  margin-right: -4px;
   border-radius: 50%;
-  background: var(--swatch-accent);
+  border: 2px solid var(--swatch-bg);
 }
+.swatch-dots i:nth-child(1) { background: var(--swatch-1); }
+.swatch-dots i:nth-child(2) { background: var(--swatch-2); }
+.swatch-dots i:nth-child(3) { background: var(--swatch-3); }
 
-.swatch-name { font-size: 13px; font-weight: 600; }
+.swatch-name { font-size: 13px; font-weight: 800; }
 
 /* Tap key button */
 .key-btn {
   flex-shrink: 0;
-  min-width: 96px;
-  height: 44px;
+  min-width: 100px;
+  height: 46px;
   padding: 0 12px;
-  border-radius: 12px;
-  border: 1px dashed var(--line);
-  background: var(--surface);
+  border-radius: 14px;
 }
 
 .key-btn kbd { font-size: 14px; }
 .key-btn.is-listening {
-  border: 1px solid var(--accent);
+  --face: var(--accent);
+  color: var(--accent-text);
   animation: pulse 1.2s ease-in-out infinite;
 }
 
 .link-btn {
-  margin-top: 4px;
+  margin-top: 6px;
   padding: 6px 0;
   border: none;
   background: none;
   color: var(--accent);
   font-size: 14px;
-  font-weight: 600;
+  font-weight: 800;
 }
+
+.link-danger { color: var(--accent-2); }
 
 .about {
   margin: 18px 0 0;
   text-align: center;
-  font-size: 12px;
+  font-size: 12.5px;
   color: var(--muted);
 }
 
@@ -524,17 +651,84 @@ kbd {
 
 .about a {
   color: var(--accent);
-  font-weight: 600;
+  font-weight: 800;
   text-decoration: none;
 }
 
 .about a:hover { text-decoration: underline; }
 
-/* Confirm dialog */
+/* ---------- 8. History ---------- */
+
+.history-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 12px;
+}
+
+.history-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 10px;
+}
+
+.history-item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 12px 12px 14px;
+  border-radius: 16px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-left: 5px solid var(--accent-3);
+}
+
+.history-item:nth-child(3n + 2) { border-left-color: var(--accent); }
+.history-item:nth-child(3n + 3) { border-left-color: var(--accent-2); }
+
+.history-info {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.history-name {
+  font-size: 15px;
+  font-weight: 800;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.history-date { font-size: 12px; color: var(--muted); }
+
+.history-count {
+  font-size: 22px;
+  font-weight: 900;
+  font-variant-numeric: tabular-nums;
+}
+
+.empty-state {
+  margin: 8px 0;
+  padding: 20px;
+  text-align: center;
+  font-size: 14px;
+  line-height: 1.5;
+  color: var(--muted);
+  border: 2px dashed var(--line);
+  border-radius: 16px;
+}
+
+/* ---------- 9. Dialog & toast ---------- */
+
 .dialog {
-  width: min(360px, 100%);
+  width: min(380px, 100%);
+  margin: 0;
   padding: 24px;
-  border-radius: 22px;
+  border-radius: 24px;
   background: var(--sheet);
   border: 1px solid var(--line);
   box-shadow: 0 20px 60px rgba(0, 0, 0, 0.4);
@@ -542,24 +736,85 @@ kbd {
   animation: pop-in 0.2s cubic-bezier(0.2, 0.8, 0.2, 1);
 }
 
-.dialog h2 { margin: 0 0 8px; font-size: 20px; }
-.dialog p { margin: 0 0 20px; color: var(--muted); }
-.dialog p strong { color: var(--text); }
-.dialog-actions { display: flex; gap: 10px; }
-.dialog-actions .pill-btn { flex: 1; min-width: 0; }
+.dialog h2 { margin: 0 0 8px; font-size: 22px; font-weight: 900; }
+.dialog p { margin: 0 0 18px; color: var(--muted); }
 
-/* ---------- Animations ---------- */
+.text-input {
+  width: 100%;
+  height: 48px;
+  margin: 0 0 18px;
+  padding: 0 14px;
+  border-radius: 14px;
+  border: 2px solid var(--line);
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+  font-size: 16px;   /* 16px stops iPhones from zooming in */
+  user-select: text;
+  -webkit-user-select: text;
+}
 
+.text-input:focus { outline: none; border-color: var(--accent); }
+.text-input::placeholder { color: var(--muted); opacity: 0.8; }
+
+.dialog-actions { display: flex; flex-wrap: wrap; gap: 10px; }
+.dialog-actions .btn { flex: 1 1 90px; min-width: 0; padding: 0 12px; }
+
+/* With three choices, the main one gets its own full-width row on top */
+.dialog-actions:has(> :nth-child(3)) .btn[type="submit"] { flex-basis: 100%; order: -1; }
+
+.toast {
+  position: fixed;
+  left: 50%;
+  bottom: calc(96px + var(--safe-bottom));
+  z-index: 30;
+  max-width: calc(100% - 32px);
+  padding: 12px 18px;
+  border-radius: 14px;
+  background: var(--text);
+  color: var(--bg);
+  font-size: 14px;
+  font-weight: 800;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.35);
+  transform: translateX(-50%);
+  pointer-events: none;
+}
+
+.toast.is-visible { animation: toast 2.6s ease forwards; }
+
+/* ---------- 10. Animations & responsive tweaks ---------- */
+
+@keyframes ripple { to { transform: scale(22); opacity: 0; } }
 @keyframes fade-in { from { opacity: 0; } }
 @keyframes slide-up { from { transform: translateY(40px); opacity: 0; } }
 @keyframes pop-in { from { transform: scale(0.92); opacity: 0; } }
-@keyframes pulse { 50% { box-shadow: 0 0 0 6px color-mix(in srgb, var(--accent) 25%, transparent); } }
+@keyframes pulse { 50% { filter: brightness(1.2); } }
+@keyframes toast {
+  0% { opacity: 0; transform: translate(-50%, 12px); }
+  10%, 85% { opacity: 1; transform: translate(-50%, 0); }
+  100% { opacity: 0; transform: translate(-50%, 6px); }
+}
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {
     animation-duration: 0.01ms !important;
     transition-duration: 0.01ms !important;
   }
+}
+
+/* Narrow phones: smaller top-bar buttons so all four always fit */
+@media (max-width: 370px) {
+  .topbar { padding: 10px 12px; gap: 8px; }
+  .topbar-actions { gap: 5px; }
+  .topbar .icon-btn { width: 38px; height: 38px; border-radius: 12px; }
+  .brand { gap: 7px; font-size: 16px; }
+  .bottombar { gap: 8px; padding: 8px 12px 16px; }
+  .bottombar .btn { gap: 5px; font-size: 15px; }
+}
+
+/* Very narrow phones: text only on the bottom buttons */
+@media (max-width: 340px) {
+  .bottombar .btn svg { display: none; }
 }
 
 /* Very short screens (landscape phones) */

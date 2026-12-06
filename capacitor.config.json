@@ -2,7 +2,7 @@
   "appId": "com.dewantech.tapcount",
   "appName": "TapCount",
   "webDir": "www",
-  "backgroundColor": "#0f1115",
+  "backgroundColor": "#10241a",
   "android": {
     "allowMixedContent": false
   },
@@ -13,7 +13,7 @@
     "StatusBar": {
       "overlaysWebView": false,
       "style": "DARK",
-      "backgroundColor": "#0f1115"
+      "backgroundColor": "#10241a"
     }
   }
 }

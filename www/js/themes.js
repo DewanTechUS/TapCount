@@ -3,29 +3,34 @@
  *
  * Each theme sets a few CSS variables. Every color in styles.css is built
  * from these, so adding a new theme is just adding one entry to THEMES.
+ *
+ * Every theme mixes THREE accent colors (usually yellow, red and green),
+ * so the interface feels warm and lively instead of single-colored.
  */
 const ThemeManager = (() => {
   'use strict';
 
   /**
-   * bg / bg2   : page background (bg2 is the soft glow in the middle)
-   * sheet      : background of the settings panel and dialogs
-   * text/muted : main and secondary text
-   * accent     : highlight color (ripples, selected items, switches)
-   * accentText : text drawn on top of the accent color
-   * dark       : true for dark themes (controls status bar icon color)
+   * bg / bg2    : page background (bg2 is the soft glow in the middle)
+   * sheet       : background of the settings / history panels and dialogs
+   * text/muted  : main and secondary text
+   * accent      : main highlight (the big tap button, selected items, switches)
+   * accent2     : second highlight (reset/danger, ripples, decorations)
+   * accent3     : third highlight (save/success, ripples, decorations)
+   * accentText  : text drawn on top of the main accent color
+   * dark        : true for dark themes (controls status bar icon color)
    */
   const THEMES = [
-    { id: 'midnight', name: 'Midnight', dark: true,  bg: '#0f1115', bg2: '#1c2030', sheet: '#171a22', text: '#f4f5f7', muted: '#8b90a0', accent: '#7c8cff', accentText: '#0f1115' },
-    { id: 'daylight', name: 'Daylight', dark: false, bg: '#eef0f6', bg2: '#ffffff', sheet: '#ffffff', text: '#14161c', muted: '#6b7080', accent: '#4f5bd5', accentText: '#ffffff' },
-    { id: 'ocean',    name: 'Ocean',    dark: true,  bg: '#03182b', bg2: '#0b3a5e', sheet: '#062236', text: '#e6f4ff', muted: '#8fb4cf', accent: '#38bdf8', accentText: '#03182b' },
-    { id: 'forest',   name: 'Forest',   dark: true,  bg: '#0c1a12', bg2: '#1d3a28', sheet: '#12241a', text: '#eaf5ee', muted: '#8fb39e', accent: '#4ade80', accentText: '#0c1a12' },
-    { id: 'sunset',   name: 'Sunset',   dark: true,  bg: '#220d1b', bg2: '#4d1f30', sheet: '#2c1221', text: '#fff1ea', muted: '#d8a5a0', accent: '#fb923c', accentText: '#220d1b' },
-    { id: 'lavender', name: 'Lavender', dark: false, bg: '#ece6fa', bg2: '#fbf9ff', sheet: '#ffffff', text: '#2a2140', muted: '#7a6f93', accent: '#8b5cf6', accentText: '#ffffff' },
-    { id: 'rose',     name: 'Rose',     dark: false, bg: '#fde6ea', bg2: '#fffafb', sheet: '#ffffff', text: '#3b1720', muted: '#9b6b75', accent: '#e11d48', accentText: '#ffffff' },
-    { id: 'mono',     name: 'Mono',     dark: true,  bg: '#000000', bg2: '#161616', sheet: '#111111', text: '#ffffff', muted: '#8a8a8a', accent: '#ffffff', accentText: '#000000' },
-    { id: 'neon',     name: 'Neon',     dark: true,  bg: '#09000f', bg2: '#250046', sheet: '#14001f', text: '#f5e9ff', muted: '#a08bb8', accent: '#00ffa3', accentText: '#09000f' },
-    { id: 'coffee',   name: 'Coffee',   dark: true,  bg: '#1b130f', bg2: '#3a2a20', sheet: '#251a14', text: '#f6ebe1', muted: '#b39a87', accent: '#d4a373', accentText: '#1b130f' },
+    { id: 'orchard',    name: 'Orchard',    dark: true,  bg: '#10241a', bg2: '#21503a', sheet: '#16301f', text: '#fdf6e3', muted: '#a9c2a6', accent: '#ffc83d', accent2: '#ff5d4e', accent3: '#5fd38d', accentText: '#2a1e00' },
+    { id: 'sunrise',    name: 'Sunrise',    dark: false, bg: '#fde9c4', bg2: '#fff8ea', sheet: '#fffbf2', text: '#3a2414', muted: '#8a6d55', accent: '#f59e0b', accent2: '#e8453c', accent3: '#3fa34d', accentText: '#2b1700' },
+    { id: 'mango',      name: 'Mango',      dark: true,  bg: '#2a1606', bg2: '#5e300b', sheet: '#351c08', text: '#fff3e0', muted: '#d6ab84', accent: '#ffb020', accent2: '#ff6b3d', accent3: '#9bd16a', accentText: '#2a1606' },
+    { id: 'watermelon', name: 'Watermelon', dark: true,  bg: '#1d0f12', bg2: '#45192a', sheet: '#28131b', text: '#ffeef0', muted: '#d39aa5', accent: '#ff4f6a', accent2: '#ffd166', accent3: '#7ddc6f', accentText: '#1d0f12' },
+    { id: 'lime',       name: 'Lime',       dark: false, bg: '#e2f2c8', bg2: '#f9fff0', sheet: '#ffffff', text: '#1f2a12', muted: '#6b7a55', accent: '#6fb82a', accent2: '#f2545b', accent3: '#f2b630', accentText: '#142006' },
+    { id: 'ember',      name: 'Ember',      dark: true,  bg: '#1a0a07', bg2: '#4a170d', sheet: '#240e09', text: '#fff0e8', muted: '#c9978a', accent: '#ff5a36', accent2: '#ffc145', accent3: '#6fcf73', accentText: '#1a0a07' },
+    { id: 'meadow',     name: 'Meadow',     dark: false, bg: '#d7ecd9', bg2: '#f6fcf5', sheet: '#ffffff', text: '#13301d', muted: '#5d7d66', accent: '#2f9e5b', accent2: '#e04f3f', accent3: '#e8b923', accentText: '#071a0e' },
+    { id: 'honey',      name: 'Honey',      dark: false, bg: '#fbe7a6', bg2: '#fffbea', sheet: '#fffdf3', text: '#3b2a05', muted: '#8b7440', accent: '#e0a100', accent2: '#d9483b', accent3: '#4c9a52', accentText: '#2b1f00' },
+    { id: 'charcoal',   name: 'Charcoal',   dark: true,  bg: '#141311', bg2: '#2d2a24', sheet: '#1c1b18', text: '#f5f1ea', muted: '#9c958a', accent: '#f4c95d', accent2: '#ef6f5e', accent3: '#7fcf9a', accentText: '#141311' },
+    { id: 'lagoon',     name: 'Lagoon',     dark: true,  bg: '#062a26', bg2: '#0f4f45', sheet: '#0a3530', text: '#e9fbf6', muted: '#8fbfb5', accent: '#3ee0b0', accent2: '#ff7a59', accent3: '#ffd166', accentText: '#062a26' },
   ];
 
   /** Finds a theme by id, falling back to the first theme. */
@@ -44,8 +49,11 @@ const ThemeManager = (() => {
     root.setProperty('--text', theme.text);
     root.setProperty('--muted', theme.muted);
     root.setProperty('--accent', theme.accent);
+    root.setProperty('--accent-2', theme.accent2);
+    root.setProperty('--accent-3', theme.accent3);
     root.setProperty('--accent-text', theme.accentText);
     document.documentElement.style.colorScheme = theme.dark ? 'dark' : 'light';
+    document.documentElement.dataset.mode = theme.dark ? 'dark' : 'light';
 
     // Browser / phone status bar color
     const metaThemeColor = document.querySelector('meta[name="theme-color"]');

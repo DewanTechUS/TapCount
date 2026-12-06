@@ -1,14 +1,14 @@
 {
   "name": "TapCount",
   "short_name": "TapCount",
-  "description": "A simple, fast tap counter with sounds, vibration and themes.",
+  "description": "A simple, fast tap counter with sounds, vibration, themes and history.",
   "id": "./",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
   "orientation": "any",
-  "background_color": "#0f1115",
-  "theme_color": "#0f1115",
+  "background_color": "#10241a",
+  "theme_color": "#10241a",
   "categories": ["utilities", "productivity"],
   "icons": [
     { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },

@@ -18,7 +18,7 @@ function createMainWindow() {
     minWidth: 340,
     minHeight: 480,
     title: 'TapCount',
-    backgroundColor: '#0f1115', // matches the default theme, avoids a white flash
+    backgroundColor: '#10241a', // matches the default theme, avoids a white flash
     icon: path.join(__dirname, '..', 'build', 'icon.png'),
     autoHideMenuBar: true,
     show: false,

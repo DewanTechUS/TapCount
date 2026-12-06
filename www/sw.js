@@ -5,7 +5,7 @@
  * quietly fetch a fresh copy for next time. Updates arrive automatically.
  * Change CACHE_NAME when you release a big update to clear old files.
  */
-const CACHE_NAME = 'tapcount-v1.0.0';
+const CACHE_NAME = 'tapcount-1.0.0';
 
 const APP_FILES = [
   './',
@@ -17,7 +17,9 @@ const APP_FILES = [
   './js/sounds.js',
   './js/haptics.js',
   './js/keybinding.js',
+  './js/history.js',
   './js/app.js',
+  './fonts/nunito-latin.woff2',
   './icons/icon.svg',
   './icons/icon-192.png',
   './icons/icon-512.png',

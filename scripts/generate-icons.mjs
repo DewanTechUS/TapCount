@@ -10,17 +10,23 @@
 import sharp from 'sharp';
 import { mkdir, writeFile } from 'node:fs/promises';
 
-const BRAND_FROM = '#5b6cff';
-const BRAND_TO = '#a855f7';
-const SPLASH_BG = '#0f1115';
+// Brand colors: the same warm green / yellow / red mix as the default "Orchard" theme.
+const BRAND_FROM = '#2fae66';   // green (top-left)
+const BRAND_TO = '#145a36';     // deep green (bottom-right)
+const RING_OUTER = '#ffc83d';   // yellow
+const RING_INNER = '#b9f3cf';   // light green
+const CENTER = '#ff5d4e';       // red
+const SPLASH_BG = '#10241a';
 
-/** The white "tap ripple" mark, drawn on a 1024×1024 canvas. */
+/** The "tap ripple" mark, drawn on a 1024×1024 canvas: two rings + a 3D center button. */
 const GLYPH = `
-  <g fill="none" stroke="#fff" stroke-linecap="round">
-    <circle cx="512" cy="512" r="300" stroke-width="28" opacity="0.28"/>
-    <circle cx="512" cy="512" r="210" stroke-width="32" opacity="0.55"/>
+  <g fill="none" stroke-linecap="round">
+    <circle cx="512" cy="512" r="300" stroke="${RING_OUTER}" stroke-width="34" opacity="0.9"/>
+    <circle cx="512" cy="512" r="212" stroke="${RING_INNER}" stroke-width="30" opacity="0.75"/>
   </g>
-  <circle cx="512" cy="512" r="118" fill="#fff"/>`;
+  <circle cx="512" cy="530" r="126" fill="#9c2a20"/>
+  <circle cx="512" cy="512" r="126" fill="${CENTER}"/>
+  <ellipse cx="478" cy="470" rx="54" ry="34" fill="#fff" opacity="0.45"/>`;
 
 const GRADIENT = `
   <defs>

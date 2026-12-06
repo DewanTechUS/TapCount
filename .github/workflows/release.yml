@@ -1,0 +1,171 @@
+# Builds TapCount for every platform. Two ways to run it:
+#
+#   1. Real release: push a version tag
+#        git tag v1.0.0 && git push origin v1.0.0
+#      → builds everything and publishes a GitHub Release with the desktop installers.
+#
+#   2. Check only (no release): push to the "release-check" branch
+#        git push origin HEAD:release-check
+#      → builds everything, publishes nothing. Use it to test before tagging.
+#
+# Jobs:
+#   desktop   Windows (.exe), macOS (.dmg), Linux (.AppImage, .deb) installers
+#   android   Builds the Android app (proves the Android project compiles).
+#             The test APK is kept as a workflow artifact (sign in to GitHub to download).
+#   ios       Compiles the iOS app for the simulator (proves the iOS project compiles).
+#             App Store builds need Xcode + your Apple account: see docs/RELEASING.md.
+#   release   Publishes ONE GitHub Release with all desktop installers (tags only).
+name: Release
+
+on:
+  push:
+    tags: ['v*']
+    branches: [release-check]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  desktop:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, macos-latest, ubuntu-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Build installers
+        shell: bash
+        run: |
+          set -o pipefail
+          # Signing is optional. Empty secrets must be REMOVED, not left blank:
+          # a blank CSC_LINK makes the macOS build fail ("... not a file").
+          [ -z "$CSC_LINK" ] && unset CSC_LINK CSC_KEY_PASSWORD && export CSC_IDENTITY_AUTO_DISCOVERY=false
+          [ -z "$APPLE_ID" ] && unset APPLE_ID APPLE_APP_SPECIFIC_PASSWORD APPLE_TEAM_ID
+          npx electron-builder --publish never 2>&1 | tee build.log
+        env:
+          # Add these as repository secrets when you have certificates (docs/RELEASING.md).
+          CSC_LINK: ${{ secrets.CSC_LINK }}
+          CSC_KEY_PASSWORD: ${{ secrets.CSC_KEY_PASSWORD }}
+          APPLE_ID: ${{ secrets.APPLE_ID }}
+          APPLE_APP_SPECIFIC_PASSWORD: ${{ secrets.APPLE_APP_SPECIFIC_PASSWORD }}
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+      - name: Show build errors publicly (as an annotation)
+        if: failure()
+        shell: bash
+        run: |
+          msg=$(tail -n 40 build.log | sed 's/%/%25/g' | awk '{printf "%s%%0A", $0}')
+          echo "::error title=Desktop build failed on ${{ matrix.os }}::$msg"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: desktop-${{ matrix.os }}
+          if-no-files-found: error
+          path: |
+            dist/*.exe
+            dist/*.dmg
+            dist/*.AppImage
+            dist/*.deb
+
+  android:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: 21
+      - run: npm ci
+      - run: npx cap sync android
+      - name: Build Android app
+        shell: bash
+        working-directory: android
+        run: |
+          set -o pipefail
+          chmod +x gradlew
+          ./gradlew assembleDebug --no-daemon 2>&1 | tee ../build.log
+      - name: Show build errors publicly (as an annotation)
+        if: failure()
+        shell: bash
+        run: |
+          msg=$(tail -n 40 build.log | sed 's/%/%25/g' | awk '{printf "%s%%0A", $0}')
+          echo "::error title=Android build failed::$msg"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: android-test-apk
+          path: android/app/build/outputs/apk/debug/*.apk
+          if-no-files-found: error
+
+  ios:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npx cap sync ios
+      - name: Compile iOS app (simulator, no signing)
+        shell: bash
+        run: |
+          set -o pipefail
+          xcodebuild -version
+          xcodebuild -project ios/App/App.xcodeproj -scheme App -configuration Release \
+            -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' \
+            CODE_SIGNING_ALLOWED=NO build 2>&1 | tee build.log | grep -E "error:|warning: .*deprecated|BUILD (SUCCEEDED|FAILED)" || true
+          grep -q "BUILD SUCCEEDED" build.log
+      - name: Show build errors publicly (as an annotation)
+        if: failure()
+        shell: bash
+        run: |
+          msg=$( (grep -E "error:" build.log | head -n 20; tail -n 20 build.log) | sed 's/%/%25/g' | awk '{printf "%s%%0A", $0}')
+          echo "::error title=iOS build failed::$msg"
+
+  release:
+    needs: [desktop, android, ios]
+    if: startsWith(github.ref, 'refs/tags/')
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: desktop-*
+          path: installers
+          merge-multiple: true
+      - run: ls -la installers
+      - uses: softprops/action-gh-release@v2
+        with:
+          name: TapCount ${{ github.ref_name }}
+          files: installers/*
+          generate_release_notes: true
+          body: |
+            ## Download
+
+            | Your computer | File |
+            |---|---|
+            | **Windows** (installer) | `TapCount-Setup-*.exe` |
+            | **Windows** (portable, no install) | `TapCount-Portable-*.exe` |
+            | **Mac** (Apple silicon and Intel) | `TapCount-*-mac.dmg` |
+            | **Linux** (any distribution) | `TapCount-*-linux-x86_64.AppImage` |
+            | **Linux** (Debian / Ubuntu) | `TapCount-*-linux-amd64.deb` |
+
+            **Use it in your browser, no download needed:** https://dewantechus.github.io/TapCount/
+            On a phone, open that link and choose **Add to Home Screen** (iPhone) or **Install app** (Android).
+
+            ### First launch
+            These builds are not yet code-signed, so your system may ask for confirmation once:
+            - **Windows:** "Windows protected your PC" → **More info → Run anyway**.
+            - **Mac:** if macOS says the app "is damaged" or "can't be opened", move it to Applications,
+              then run once in Terminal: `xattr -cr /Applications/TapCount.app`
+            - **Linux AppImage:** mark the file as executable (`chmod +x TapCount-*.AppImage`), then open it.
+
+            Made by **Dewan Mahmud**: https://dewanmahmud.com
