@@ -7,6 +7,9 @@ Format: version, date, then **Added / Changed / Fixed / Removed**.
 
 First release.
 
+### Changed (before first store release)
+- App ID set to `com.dewantech.tapcount` (was `com.tapcount.app`)
+
 ### Added
 - Tap anywhere to count; "tap"/"taps" label; big numbers shrink to fit
 - Undo (button or Backspace) and Reset (with confirmation)

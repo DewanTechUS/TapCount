@@ -116,7 +116,7 @@ URL, **App Privacy: Data Not Collected**, then **Submit for Review**.
 ## Changing the app ID
 
 Do this **once, before the first store upload**. It can't change afterwards.
-Current ID: `com.tapcount.app`.
+Current ID: **`com.dewantech.tapcount`** (set Dec 6, 2026). Only change it if no store upload has happened yet.
 
 1. `capacitor.config.json` → `appId`
 2. `package.json` → `build.appId`

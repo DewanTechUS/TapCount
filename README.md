@@ -133,7 +133,7 @@ npm run icons && npm run mobile:icons
 | Privacy policy | ✅ `PRIVACY.md` (link to it from the store listing) |
 | Data-safety / privacy labels | Answer **"No data collected"** |
 | Offline / no login required | ✅ |
-| Change `appId` from `com.tapcount.app` to your own (e.g. `com.yourname.tapcount`) | ⚠️ before first upload, in `capacitor.config.json` **and** `package.json` → `build.appId`, then re-add platforms |
+| App ID: `com.dewantech.tapcount` | ✅ set for Android, iOS and desktop (permanent after the first store upload) |
 | Screenshots (phone + tablet) | ⚠️ take them from the running app |
 | Signing: Android keystore, Apple certificate, Windows/macOS code signing | ⚠️ needs your accounts |
 

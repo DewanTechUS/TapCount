@@ -42,9 +42,9 @@ _Last updated: December 6, 2026 · Current version: **1.0.0**_
 1. ~~**Turn on the live website**~~ ✅ Done Dec 6, 2026. Live and passing all tests.
    GitHub repo → **Settings → Pages → Source: GitHub Actions**, then
    **Actions → Deploy website → Re-run**. Check https://dewantechus.github.io/TapCount/ works.
-2. **Choose the final app ID** (cannot change after the first store upload).
-   Currently `com.tapcount.app`. Suggested: `com.dewantech.tapcount`.
-   How: see [RELEASING.md → Changing the app ID](RELEASING.md#changing-the-app-id).
+2. ~~**Choose the final app ID**~~ ✅ Done Dec 6, 2026: **`com.dewantech.tapcount`**
+   (Android, iOS and desktop). Use this exact ID when creating the app in the
+   Google Play Console and App Store Connect. It can't change after the first upload.
 3. **Test on real phones**: one iPhone, one Android (sound, vibration, notch/safe areas).
 4. **Developer accounts**: Google Play Console ($25 once) and Apple Developer ($99/year).
 5. **Android release**: create the upload keystore (**back it up!**), build the `.aab`, upload.

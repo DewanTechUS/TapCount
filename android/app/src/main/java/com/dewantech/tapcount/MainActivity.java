@@ -1,4 +1,4 @@
-package com.tapcount.app;
+package com.dewantech.tapcount;
 
 import android.os.Bundle;
 import androidx.activity.EdgeToEdge;

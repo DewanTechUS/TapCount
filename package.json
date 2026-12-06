@@ -35,7 +35,7 @@
     "sharp": "^0.35.6"
   },
   "build": {
-    "appId": "com.tapcount.app",
+    "appId": "com.dewantech.tapcount",
     "productName": "TapCount",
     "copyright": "Copyright © 2026 TapCount",
     "directories": {

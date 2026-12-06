@@ -29,6 +29,7 @@ and Windows/macOS/Linux (Electron).
 - State flow: change `state` → `saveState()` → `render…()`.
 - Add a `check(...)` in `tests/e2e.mjs` for every new feature.
 - Version lives in 6 places; see `docs/RELEASING.md` step 1.
+- App ID is `com.dewantech.tapcount` (capacitor.config.json + package.json build.appId). Do not change it.
 
 ## Privacy rules (owner's explicit request)
 - **Never put personal information in tracked files** (real name, personal email, passwords,

@@ -2,6 +2,6 @@
 <resources>
     <string name="app_name">TapCount</string>
     <string name="title_activity_main">TapCount</string>
-    <string name="package_name">com.tapcount.app</string>
-    <string name="custom_url_scheme">com.tapcount.app</string>
+    <string name="package_name">com.dewantech.tapcount</string>
+    <string name="custom_url_scheme">com.dewantech.tapcount</string>
 </resources>

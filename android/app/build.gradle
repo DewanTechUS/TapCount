@@ -8,10 +8,10 @@ def androidxJunitVersion = rootProject.ext.androidxJunitVersion
 def androidxEspressoCoreVersion = rootProject.ext.androidxEspressoCoreVersion
 
 android {
-    namespace = "com.tapcount.app"
+    namespace = "com.dewantech.tapcount"
     compileSdk = rootProject.ext.compileSdkVersion
     defaultConfig {
-        applicationId "com.tapcount.app"
+        applicationId "com.dewantech.tapcount"
         minSdkVersion rootProject.ext.minSdkVersion
         versionCode 1
         versionName "1.0"
